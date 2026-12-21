@@ -5,7 +5,6 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 
-// 1. HTTPサーバー（index.html や BGMファイルを配信）
 const server = http.createServer((req, res) => {
   let reqPath = req.url === '/' ? '/index.html' : req.url.split('?')[0];
   const filePath = path.join(__dirname, reqPath);
@@ -34,12 +33,12 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// 2. WebSocketサーバー（マッチング ＆ 対戦パケット中継）
 const wss = new WebSocketServer({ server });
 
-let waitingRecommendPlayer = null; // おすすめルーム待機中の1人
-const privateRooms = new Map();    // roomId -> { hostWs, hostRule, hostSpecial }
-const activePairs = new Map();     // ws -> opponentWs
+// ★ おすすめルーム待機リスト（複数人からレートが最も近い相手を探す）
+const recommendQueue = [];      // { ws, rating, preferOpponent, rule, special }
+const privateRooms = new Map(); // roomId -> { hostWs, hostRating, hostRule, hostSpecial }
+const activePairs = new Map();  // ws -> opponentWs
 
 function sendJson(ws, type, payload, roomId = '') {
   if (ws && ws.readyState === 1) {
@@ -48,8 +47,10 @@ function sendJson(ws, type, payload, roomId = '') {
 }
 
 function cleanupPlayer(ws) {
-  if (waitingRecommendPlayer && waitingRecommendPlayer.ws === ws) {
-    waitingRecommendPlayer = null;
+  for (let i = recommendQueue.length - 1; i >= 0; i--) {
+    if (recommendQueue[i].ws === ws || recommendQueue[i].ws.readyState !== 1) {
+      recommendQueue.splice(i, 1);
+    }
   }
   for (const [roomId, room] of privateRooms.entries()) {
     if (room.hostWs === ws) {
@@ -70,13 +71,26 @@ wss.on('connection', (ws) => {
     try { msg = JSON.parse(raw.toString()); } catch (e) { return; }
     const { type, payload, roomId } = msg;
 
-    // A. おすすめルームの自動マッチング
+    // A. おすすめルーム（レート近接マッチング）
     if (type === 'REC_SEEK') {
       cleanupPlayer(ws);
-      if (waitingRecommendPlayer && waitingRecommendPlayer.ws.readyState === 1) {
-        const host = waitingRecommendPlayer;
-        waitingRecommendPlayer = null;
+      const myRating = Number(payload.rating || 2000);
 
+      // 待機中のプレイヤーの中から「最もレート差が小さい相手」を探す
+      let bestIdx = -1;
+      let minDiff = Infinity;
+      for (let i = 0; i < recommendQueue.length; i++) {
+        const cand = recommendQueue[i];
+        if (cand.ws === ws || cand.ws.readyState !== 1) continue;
+        const diff = Math.abs(cand.rating - myRating);
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx !== -1) {
+        const host = recommendQueue.splice(bestIdx, 1)[0];
         const newRoomId = 'REC_' + Math.random().toString(36).slice(2, 7);
         const adoptedRule = (host.preferOpponent && !payload.preferOpponent) ? payload.rule : host.rule;
 
@@ -85,27 +99,32 @@ wss.on('connection', (ws) => {
 
         sendJson(host.ws, 'REC_MATCHED', {
           isHost: true,
+          isRated: true,
           adoptedRule,
-          opponentSpecial: payload.special
+          opponentSpecial: payload.special,
+          opponentRating: myRating
         }, newRoomId);
 
         sendJson(ws, 'REC_MATCHED', {
           isHost: false,
+          isRated: true,
           adoptedRule,
-          opponentSpecial: host.special
+          opponentSpecial: host.special,
+          opponentRating: host.rating
         }, newRoomId);
       } else {
-        waitingRecommendPlayer = {
+        recommendQueue.push({
           ws,
+          rating: myRating,
           preferOpponent: !!payload.preferOpponent,
           rule: payload.rule,
           special: payload.special
-        };
+        });
       }
       return;
     }
 
-    // B. プライベートルームの作成（ホスト）
+    // B. プライベートルーム作成（レート変動なし）
     if (type === 'PRIV_CREATE') {
       cleanupPlayer(ws);
       let code;
@@ -115,6 +134,7 @@ wss.on('connection', (ws) => {
 
       privateRooms.set(code, {
         hostWs: ws,
+        hostRating: Number(payload.rating || 2000),
         hostRule: payload.rule,
         hostSpecial: payload.special
       });
@@ -122,7 +142,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // C. プライベートルームへの参加（ゲスト）
+    // C. プライベートルーム参加
     if (type === 'PRIV_JOIN') {
       const room = privateRooms.get(roomId);
       if (!room || room.hostWs.readyState !== 1) {
@@ -135,19 +155,23 @@ wss.on('connection', (ws) => {
 
       sendJson(room.hostWs, 'PRIV_START', {
         isHost: true,
+        isRated: false,
         adoptedRule: room.hostRule,
-        opponentSpecial: payload.special
+        opponentSpecial: payload.special,
+        opponentRating: Number(payload.rating || 2000)
       }, roomId);
 
       sendJson(ws, 'PRIV_START', {
         isHost: false,
+        isRated: false,
         adoptedRule: room.hostRule,
-        opponentSpecial: room.hostSpecial
+        opponentSpecial: room.hostSpecial,
+        opponentRating: room.hostRating
       }, roomId);
       return;
     }
 
-    // D. 対戦中のパケット（盤面同期・攻撃・スペシャル・エフェクト）を相手へそのまま転送
+    // D. 対戦中パケット転送
     const opp = activePairs.get(ws);
     if (opp && opp.readyState === 1) {
       sendJson(opp, type, payload, roomId);
