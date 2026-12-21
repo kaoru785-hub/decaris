@@ -4,7 +4,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-const MAX_ONLINE_PLAYERS = 60; // ★ サーバーの最大同時接続人数（60人上限）
+const MAX_ONLINE_PLAYERS = 100; // ★ サーバーの最大同時接続人数（100人上限）
 
 const server = http.createServer((req, res) => {
   let reqPath = req.url === '/' ? '/index.html' : req.url.split('?')[0];
