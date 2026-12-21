@@ -5228,9 +5228,9 @@ const NetPlayManager = {
 };
 
 // ==========================================
-// 多言語対応システム（標準: English / 日本語 / 한국어 / 中文）
+// 全画面一括翻訳システム（標準: English / 日本語 / 한국어 / 中文）
 // ==========================================
-let currentLang = 'en'; // 標準言語を英語に設定
+let currentLang = 'en';
 try {
   const savedLang = localStorage.getItem('decaris_lang');
   if (savedLang && ['en', 'ja', 'ko', 'zh'].includes(savedLang)) {
@@ -5238,183 +5238,212 @@ try {
   }
 } catch (e) {}
 
-const I18N_DICT = {
-  en: {
-    title_sub: '3-10 BLOCKS POLYOMINO ACTION PUZZLE',
-    btn_start: 'START (OFFLINE)',
-    btn_online: '🌐 ONLINE PLAY',
-    lbl_online_rate: 'ONLINE RATING',
-    lbl_player_name: 'PLAYER NAME:',
-    btn_records: '🏆 TROPHIES & RECORDS',
-    btn_exit: '✕ EXIT GAME',
-    lobby_title: '🌐 ONLINE MULTIPLAYER',
-    lbl_rate_short: 'RATE',
-    lbl_online_users: 'ONLINE',
-    rec_room_title: '🌐 RECOMMENDED ROOM',
-    rec_room_desc: 'Auto-match with players near your rating! Choose your own rules or prioritize opponent rules.',
-    rec_room_btn: 'ENTER RECOMMENDED ROOM',
-    priv_room_title: '🔒 PRIVATE ROOM',
-    priv_room_desc: 'Play with friends using the host\'s rules! Create a room or join with a 4-digit ID.',
-    priv_create_btn: 'CREATE ROOM (HOST)',
-    priv_join_btn: 'JOIN BY ID',
-    btn_back_title: 'BACK TO TITLE',
-    step1_title: 'STEP 1: YOUR SETTINGS (CONTROLS & SPECIAL)',
-    step1_next: 'NEXT (RULE SETTINGS)',
-    step1_join: '🔍 READY & JOIN ROOM',
-    step2_title: 'STEP 2: MATCH RULE SETTINGS',
-    prefer_opp_lbl: '🤝 Let opponent decide the rules (Prioritize Opponent)',
-    btn_start_match: '🔍 FIND MATCH',
-    btn_create_wait: '🔒 CREATE ROOM & WAIT',
-    pause_title: 'PAUSED',
-    btn_resume: 'RESUME GAME',
-    btn_back_settings: 'BACK TO SETTINGS',
-    btn_retry: 'RETRY'
-  },
-  ja: {
-    title_sub: '3〜10マス ポリオミノ落ち物パズル',
-    btn_start: 'スタート（オフライン）',
-    btn_online: '🌐 オンラインプレイ',
-    lbl_online_rate: '現在のオンラインレート',
-    lbl_player_name: 'プレイヤー名：',
-    btn_records: '🏆 実績・プレイ戦績',
-    btn_exit: '✕ ゲームを閉じる',
-    lobby_title: '🌐 オンラインプレイ',
-    lbl_rate_short: 'レート',
-    lbl_online_users: 'オンライン人数',
-    rec_room_title: '🌐 おすすめのルーム',
-    rec_room_desc: 'レートが近い相手と自動マッチング！自分の希望ルールか相手優先を選べます。',
-    rec_room_btn: 'おすすめのルームへ進む',
-    priv_room_title: '🔒 プライベートルーム',
-    priv_room_desc: 'ホストが決めたルールで友達と対戦！部屋を作るか4桁IDで参加します。',
-    priv_create_btn: '部屋を作る（ホスト）',
-    priv_join_btn: 'IDで参加する',
-    btn_back_title: 'タイトルへ戻る',
-    step1_title: 'STEP 1：自分の設定（操作・スペシャル）',
-    step1_next: '次へ（対戦ルール設定）',
-    step1_join: '🔍 設定完了・ルームへ合流する',
-    step2_title: 'STEP 2：希望する対戦ルールの設定',
-    prefer_opp_lbl: '🤝 自分はルールを決めず、相手のルールを優先する',
-    btn_start_match: '🔍 合流開始（対戦相手を探す）',
-    btn_create_wait: '🔒 ルームを作成して待機する',
-    pause_title: 'ポーズ中',
-    btn_resume: '再開（ゲームに戻る）',
-    btn_back_settings: '設定へ戻る',
-    btn_retry: 'リトライ'
-  },
-  ko: {
-    title_sub: '3~10칸 폴리오미노 액션 퍼즐',
-    btn_start: '게임 시작 (오프라인)',
-    btn_online: '🌐 온라인 대전',
-    lbl_online_rate: '온라인 레이팅',
-    lbl_player_name: '플레이어 이름:',
-    btn_records: '🏆 업적 및 전적',
-    btn_exit: '✕ 게임 종료',
-    lobby_title: '🌐 온라인 멀티플레이',
-    lbl_rate_short: '레이팅',
-    lbl_online_users: '접속자 수',
-    rec_room_title: '🌐 추천 룸 (자동 매칭)',
-    rec_room_desc: '비슷한 레이팅의 상대와 자동 매칭! 원하는 룰을 선택하거나 상대 룰을 우선할 수 있습니다.',
-    rec_room_btn: '추천 룸으로 이동',
-    priv_room_title: '🔒 비공개 룸 (친구 대전)',
-    priv_room_desc: '방장이 정한 룰로 친구와 대전! 방을 만들거나 4자리 ID로 참가하세요.',
-    priv_create_btn: '방 만들기 (호스트)',
-    priv_join_btn: 'ID로 참가하기',
-    btn_back_title: '타이틀로 돌아가기',
-    step1_title: 'STEP 1: 내 설정 (조작 및 스페셜)',
-    step1_next: '다음 (대전 룰 설정)',
-    step1_join: '🔍 설정 완료 및 참가하기',
-    step2_title: 'STEP 2: 희망 대전 룰 설정',
-    prefer_opp_lbl: '🤝 룰을 정하지 않고 상대방의 룰을 우선함',
-    btn_start_match: '🔍 매칭 시작 (상대 찾기)',
-    btn_create_wait: '🔒 방 생성 후 대기하기',
-    pause_title: '일시정지',
-    btn_resume: '게임 재개',
-    btn_back_settings: '설정으로 돌아가기',
-    btn_retry: '다시하기'
-  },
-  zh: {
-    title_sub: '3~10格 多连方块消除动作益智游戏',
-    btn_start: '开始游戏（单机模式）',
-    btn_online: '🌐 在线对战',
-    lbl_online_rate: '当前排位分',
-    lbl_player_name: '玩家名称：',
-    btn_records: '🏆 成就与战绩',
-    btn_exit: '✕ 退出游戏',
-    lobby_title: '🌐 在线多人对战',
-    lbl_rate_short: '排位分',
-    lbl_online_users: '在线人数',
-    rec_room_title: '🌐 推荐房间（自动匹配）',
-    rec_room_desc: '自动匹配分数相近的对手！可自选规则或优先使用对手的规则。',
-    rec_room_btn: '进入推荐房间',
-    priv_room_title: '🔒 私人房间（好友对战）',
-    priv_room_desc: '使用房主设定的规则与好友对战！创建房间或输入4位房间号加入。',
-    priv_create_btn: '创建房间（房主）',
-    priv_join_btn: '输入ID加入',
-    btn_back_title: '返回主界面',
-    step1_title: 'STEP 1：个人设置（操作与特殊技能）',
-    step1_next: '下一步（设置对战规则）',
-    step1_join: '🔍 完成设置并加入房间',
-    step2_title: 'STEP 2：设置期望的对战规则',
-    prefer_opp_lbl: '🤝 不指定规则，优先采用对手的规则',
-    btn_start_match: '🔍 开始匹配（寻找对手）',
-    btn_create_wait: '🔒 创建房间并等待',
-    pause_title: '游戏暂停',
-    btn_resume: '继续游戏',
-    btn_back_settings: '返回设置',
-    btn_retry: '再来一局'
-  }
-};
+const FULL_I18N_MAP = {
+  // 共通ボタン・ナビゲーション
+  'スタート': { en: 'START', ko: '시작하기', zh: '开始游戏' },
+  'スタート（オフライン）': { en: 'START (OFFLINE)', ko: '게임 시작 (오프라인)', zh: '开始游戏（单机）' },
+  '🌐 オンラインプレイ': { en: '🌐 ONLINE PLAY', ko: '🌐 온라인 대전', zh: '🌐 在线对战' },
+  '🏆 実績・プレイ戦績': { en: '🏆 TROPHIES & RECORDS', ko: '🏆 업적 및 전적', zh: '🏆 成就与战绩' },
+  '✕ ゲームを閉じる': { en: '✕ EXIT GAME', ko: '✕ 게임 종료', zh: '✕ 退出游戏' },
+  'タイトルへ戻る': { en: 'Back to Title', ko: '타이틀로 돌아가기', zh: '返回标题' },
+  '設定へ戻る': { en: 'Back to Settings', ko: '설정으로 돌아가기', zh: '返回设置' },
+  '設定に戻る (リセット)': { en: 'Reset / Settings', ko: '설정으로 (리셋)', zh: '返回设置 (重置)' },
+  'リトライ': { en: 'RETRY', ko: '다시하기', zh: '再来一局' },
+  '再開（ゲームに戻る）': { en: 'RESUME GAME', ko: '게임 재개', zh: '继续游戏' },
+  'オンラインロビーへ戻る': { en: 'Back to Online Lobby', ko: '온라인 로비로', zh: '返回在线大厅' },
+  'ルーム選択へ戻る': { en: 'Back to Lobby', ko: '로비로 돌아가기', zh: '返回大厅' },
+  '次へ（対戦ルール設定）': { en: 'Next (Rule Settings)', ko: '다음 (대전 룰 설정)', zh: '下一步 (规则设置)' },
+  '次へ（希望ルール設定）': { en: 'Next (Preferred Rules)', ko: '다음 (희망 룰 설정)', zh: '下一步 (期望规则)' },
+  '自分の設定へ戻る': { en: 'Back to Personal Setup', ko: '내 설정으로 돌아가기', zh: '返回个人设置' },
+  '🔍 合流開始（対戦相手を探す）': { en: '🔍 FIND MATCH', ko: '🔍 대전 상대 찾기', zh: '🔍 开始匹配' },
+  '🔒 ルームを作成して待機する': { en: '🔒 CREATE ROOM & WAIT', ko: '🔒 방 생성 후 대기', zh: '🔒 创建房间并等待' },
+  '🔍 設定完了・ルームへ合流する': { en: '🔍 READY & JOIN ROOM', ko: '🔍 설정 완료 및 참가', zh: '🔍 完成设置并加入' },
 
-function t(key) {
-  const dict = I18N_DICT[currentLang] || I18N_DICT.en;
-  return dict[key] || I18N_DICT.en[key] || key;
+  // 設定画面の見出し・項目
+  '0. ゲームモード': { en: '0. GAME MODE', ko: '0. 게임 모드', zh: '0. 游戏模式' },
+  '1. 操作デバイス（1P）': { en: '1. INPUT DEVICE (1P)', ko: '1. 조작 장치 (1P)', zh: '1. 操作设备 (1P)' },
+  '2. ブロックのマス数設定': { en: '2. BLOCK SIZE RULE', ko: '2. 블록 칸 수 설정', zh: '2. 方块格数设置' },
+  '3. ブロック形状モード': { en: '3. BLOCK SHAPE MODE', ko: '3. 블록 모양 모드', zh: '3. 方块形状模式' },
+  '4. HOLD（ストック）設定': { en: '4. HOLD SETTING', ko: '4. HOLD 설정', zh: '4. HOLD (暂存) 设置' },
+  '5. NEXT表示数': { en: '5. NEXT PREVIEW COUNT', ko: '5. NEXT 표시 개수', zh: '5. NEXT 显示数量' },
+  '6. ライン消去エフェクト': { en: '6. LINE CLEAR EFFECT', ko: '6. 라인 제거 이펙트', zh: '6. 消行特效' },
+  '7. 初期落下スピード': { en: '7. INITIAL DROP SPEED', ko: '7. 초기 낙하 속도', zh: '7. 初始下落速度' },
+  '8. SPECIAL（スペシャル）設定': { en: '8. SPECIAL SKILL SETTING', ko: '8. 스페셜 스킬 설정', zh: '8. 特殊技能设置' },
+  '9. パフォーマンス設定（軽量化）': { en: '9. PERFORMANCE & FPS', ko: '9. 성능 및 FPS 설정', zh: '9. 性能与帧率设置' },
+
+  // ラジオ・プルダウン・ラベル類
+  'キーボード': { en: 'Keyboard', ko: '키보드', zh: '键盘' },
+  'コントローラー': { en: 'Controller', ko: '컨트롤러', zh: '手柄' },
+  'マニュアル設定': { en: 'Manual Selection', ko: '수동 설정', zh: '手动设置' },
+  'レベル連動（5Lvごと解放）': { en: 'Level Progression (Unlock every 5 Lv)', ko: '레벨 연동 (5Lv마다 해금)', zh: '等级解锁 (每5级解锁)' },
+  '全パターン（ランダム）': { en: 'All Patterns (Random)', ko: '전체 패턴 (랜덤)', zh: '全形状 (随机)' },
+  '使いやすい形（全8種）': { en: 'Easy Shapes (8 Classic Types)', ko: '쉬운 모양 (8종)', zh: '标准易用形状 (8种)' },
+  'あり': { en: 'ON', ko: '있음', zh: '开启' },
+  'なし': { en: 'OFF', ko: '없음', zh: '关闭' },
+  'なし（OFF）': { en: 'None (OFF)', ko: '없음 (OFF)', zh: '无 (OFF)' },
+  '通常バトル（お邪魔あり）': { en: 'Standard Battle (Garbage)', ko: '일반 배틀 (방해 블록)', zh: '标准对战 (垃圾行)' },
+  'MARATHON（300ライン先取）': { en: 'MARATHON (First to 300 Lines)', ko: '마라톤 (300라인 선취)', zh: '马拉松 (先消300行)' },
+  'ULTRA（時間スコア対決）': { en: 'ULTRA (Time Score Battle)', ko: '울트라 (시간 점수 대결)', zh: '限时得分战 (ULTRA)' },
+  '制限時間：2分 (120秒)': { en: 'Time Limit: 2 Min (120s)', ko: '제한 시간: 2분 (120초)', zh: '限时：2分钟 (120秒)' },
+  '制限時間：3分 (180秒)': { en: 'Time Limit: 3 Min (180s)', ko: '제한 시간: 3분 (180초)', zh: '限时：3分钟 (180秒)' },
+
+  // スペシャル名
+  '🧲 左揃え (8L)': { en: '🧲 Left Align (8L)', ko: '🧲 왼쪽 정렬 (8L)', zh: '🧲 向左对齐 (8L)' },
+  '🔄 ミノ変化 (10L)': { en: '🔄 Piece Morph (10L)', ko: '🔄 미노 변환 (10L)', zh: '🔄 方块变形 (10L)' },
+  '🛡️ リフレクター (14L)': { en: '🛡️ Reflector (14L)', ko: '🛡️ 리플렉터 (14L)', zh: '🛡️ 反射护盾 (14L)' },
+  '🛡️ リフレクター (14L / 5回反射)': { en: '🛡️ Reflector (14L / 5 Hits)', ko: '🛡️ 리플렉터 (14L / 5회 반사)', zh: '🛡️ 反射护盾 (14L / 5次反射)' },
+  '🏗️ プラットフォーム (12〜24L)': { en: '🏗️ Platform Build (12-24L)', ko: '🏗️ 플랫폼 생성 (12~24L)', zh: '🏗️ 地形生成 (12~24L)' },
+  '🌫️ ブラインド (12L / 7秒)': { en: '🌫️ Blind Fog (12L / 7s)', ko: '🌫️ 블라인드 (12L / 7초)', zh: '🌫️ 迷雾遮挡 (12L / 7秒)' },
+  '❄️ フリーズ (15L / 4.5秒)': { en: '❄️ Freeze Time (15L / 4.5s)', ko: '❄️ 프리즈 (15L / 4.5초)', zh: '❄️ 时间冻结 (15L / 4.5秒)' },
+  '🔄 フィールド交換 (22L)': { en: '🔄 Field Swap (22L)', ko: '🔄 필드 교환 (22L)', zh: '🔄 场地交换 (22L)' },
+  '👾 インベーション (10〜26L)': { en: '👾 Invasion Attack (10-26L)', ko: '👾 인베이전 (10~26L)', zh: '👾 垃圾行入侵 (10~26L)' },
+  '🔀 インバート (28L)': { en: '🔀 Field Invert (28L)', ko: '🔀 인버트 (28L)', zh: '🔀 场地反转 (28L)' },
+  '🫧 ポップアウト (10〜24L)': { en: '🫧 Pop-Out (10-24L)', ko: '🫧 팝아웃 (10~24L)', zh: '🫧 随机消除 (10~24L)' },
+
+  // オンラインSTEP1・STEP2・ロビー
+  'STEP 1：自分の設定（操作・スペシャル）': { en: 'STEP 1: PERSONAL SETUP (CONTROLS & SKILL)', ko: 'STEP 1: 개인 설정 (조작 및 스페셜)', zh: 'STEP 1：个人设置（操作与技能）' },
+  '1. 自分の操作デバイス': { en: '1. YOUR INPUT DEVICE', ko: '1. 내 조작 장치', zh: '1. 个人操作设备' },
+  '2. 自分のスペシャル選択': { en: '2. YOUR SPECIAL SKILL', ko: '2. 내 스페셜 선택', zh: '2. 个人特殊技能' },
+  '3. キー / パッドコンフィグ': { en: '3. KEY / PAD CONFIG', ko: '3. 키 / 패드 설정', zh: '3. 按键 / 手柄设置' },
+  '4. パーティクルテーマ（相手にも見えます）': { en: '4. PARTICLE THEME (VISIBLE TO OPPONENT)', ko: '4. 파티클 테마 (상대에게도 표시)', zh: '4. 粒子特效主题（对手可见）' },
+  'コンフィグ変更': { en: 'Edit Config', ko: '설정 변경', zh: '修改按键设置' },
+  'STEP 2：希望する対戦ルールの設定': { en: 'STEP 2: PREFERRED MATCH RULES', ko: 'STEP 2: 희망 대전 룰 설정', zh: 'STEP 2：设置期望的对战规则' },
+  'STEP 2：プライベートルームのルール設定': { en: 'STEP 2: PRIVATE ROOM RULES', ko: 'STEP 2: 비공개 룸 룰 설정', zh: 'STEP 2：私人房间规则设置' },
+  '対戦ルール': { en: 'Match Mode', ko: '대전 룰', zh: '对战模式' },
+  'マス数ルール': { en: 'Block Size Rule', ko: '칸 수 룰', zh: '方块格数规则' },
+  'ブロック形状モード': { en: 'Shape Mode', ko: '블록 모양 모드', zh: '方块形状模式' },
+  'HOLD（ストック）': { en: 'HOLD (Stock)', ko: 'HOLD (보관)', zh: 'HOLD (暂存)' },
+  'NEXT表示数': { en: 'NEXT Count', ko: 'NEXT 표시 수', zh: 'NEXT 显示数量' },
+  '🤝 自分はルールを決めず、相手のルールを優先する': { en: '🤝 Let opponent decide rules (Prioritize Opponent)', ko: '🤝 룰을 정하지 않고 상대 룰을 우선함', zh: '🤝 不指定规则，优先采用对手规则' },
+
+  // 実績・戦績画面
+  '🏆 実績（トロフィー）＆ プレイ統計記録': { en: '🏆 TROPHIES & CAREER STATISTICS', ko: '🏆 업적 및 플레이 통계', zh: '🏆 成就与生涯统计' },
+  '📊 累計プレイ統計': { en: '📊 CAREER STATISTICS', ko: '📊 누적 플레이 통계', zh: '📊 累计游戏统计' },
+  '🏅 トロフィー一覧': { en: '🏅 TROPHY LIST', ko: '🏅 트로피 목록', zh: '🏅 奖杯列表' },
+  '戦績データをリセット': { en: 'Reset Records', ko: '전적 데이터 초기화', zh: '重置战绩数据' },
+  'はじめの一歩': { en: 'First Step', ko: '첫걸음', zh: '第一步' },
+  '初めてラインを消去する': { en: 'Clear your first line', ko: '처음으로 라인 제거하기', zh: '首次消除行' },
+  'ラインブレイカー': { en: 'Line Breaker', ko: '라인 브레이커', zh: '消行者' },
+  '累計100ラインを消去する': { en: 'Clear 100 total lines', ko: '누적 100라인 제거하기', zh: '累计消除100行' },
+  'デカリスマスター': { en: 'DECARIS Master', ko: '데카리스 마스터', zh: '十连方块大师' },
+  '累計1,000ラインを消去する': { en: 'Clear 1,000 total lines', ko: '누적 1,000라인 제거하기', zh: '累计消除1,000行' },
+  '回転入れ入門': { en: 'Spin Novice', ko: '스핀 입문', zh: '旋转消除入门' },
+  '初めてSPIN消去を成功させる': { en: 'Perform your first SPIN clear', ko: '처음으로 SPIN 제거 성공하기', zh: '首次成功完成SPIN消除' },
+  'SPINの魔術師': { en: 'Spin Magician', ko: '스핀의 마술사', zh: '旋转魔术师' },
+  '累計30回のSPIN消去を達成する': { en: 'Perform 30 total SPIN clears', ko: '누적 30회 SPIN 제거 달성하기', zh: '累计完成30次SPIN消除' },
+  'テクニカル連鎖': { en: 'Technical Chain', ko: '테크니컬 연쇄', zh: '技巧连击' },
+  'Back-to-Back（2連続高難度消去）を決める': { en: 'Achieve a Back-to-Back clear', ko: 'Back-to-Back (2연속 고난도 제거) 달성', zh: '达成Back-to-Back连续高难度消除' },
+  'コンボ職人': { en: 'Combo Artisan', ko: '콤보 장인', zh: '连击大师' },
+  '8 COMBO以上を達成する': { en: 'Reach 8 COMBO or higher', ko: '8 COMBO 이상 달성하기', zh: '达成8连击以上' },
+  'クアッドブレイク': { en: 'Quad Break', ko: '쿼드 브레이크', zh: '四行消除' },
+  '1度に4ライン以上を同時消去する': { en: 'Clear 4 or more lines at once', ko: '한 번에 4라인 이상 동시 제거', zh: '单次同时消除4行以上' },
+  'デカリス使い': { en: 'Decaris Wielder', ko: '데카리스 사용자', zh: '十连驾驭者' },
+  '10マスブロックでライン消去を決める': { en: 'Clear lines using a 10-block piece', ko: '10칸 블록으로 라인 제거 성공', zh: '使用10格方块完成消行' },
+  '切り札発動': { en: 'Trump Card', ko: '비장의 카드 발동', zh: '王牌发动' },
+  'スペシャルを初めて発動する': { en: 'Activate a Special skill for the first time', ko: '스페셜 스킬을 처음 발동하기', zh: '首次发动特殊技能' },
+  '絶対防御': { en: 'Absolute Defense', ko: '절대 방어', zh: '绝对防御' },
+  'リフレクターで相手の攻撃を跳ね返す': { en: 'Reflect an attack using Reflector', ko: '리플렉터로 상대 공격 반사하기', zh: '使用反射护盾反弹对手攻击' },
+  '超人撃破': { en: 'Giant Slayer', ko: '초인 격파', zh: '击败超人' },
+  'VSモードでCOM Lv.8に勝利する': { en: 'Defeat COM Lv.8 in VS Mode', ko: 'VS 모드에서 COM Lv.8 승리하기', zh: '在对战模式中击败COM Lv.8' },
+
+  // ゲーム画面操作説明・ステータス
+  'ソフトドロップ': { en: 'Soft Drop', ko: '소프트 드롭', zh: '软降' },
+  'ハードドロップ': { en: 'Hard Drop', ko: '하드 드롭', zh: '硬降' },
+  '右回転': { en: 'Rotate Right', ko: '오른쪽 회전', zh: '顺时针旋转' },
+  '左回転': { en: 'Rotate Left', ko: '왼쪽 회전', zh: '逆时针旋转' },
+  'ホールド': { en: 'Hold', ko: '홀드', zh: '暂存 (Hold)' },
+  'スペシャル発動': { en: 'Activate Special', ko: '스페셜 발동', zh: '发动技能' },
+  'ポーズ中': { en: 'PAUSED', ko: '일시정지', zh: '游戏暂停' }
+};
+const REVERSE_I18N_MAP = {};
+Object.entries(FULL_I18N_MAP).forEach(([jaText, trans]) => {
+  REVERSE_I18N_MAP[jaText] = jaText;
+  Object.values(trans).forEach(v => { REVERSE_I18N_MAP[v] = jaText; });
+});
+
+function translateSingleString(str, lang) {
+  if (!str) return str;
+  const trimmed = str.trim();
+  if (!trimmed) return str;
+
+  // 1. 完全一致辞書での変換
+  const baseJa = REVERSE_I18N_MAP[trimmed];
+  if (baseJa) {
+    const out = (lang === 'ja') ? baseJa : (FULL_I18N_MAP[baseJa] && FULL_I18N_MAP[baseJa][lang]);
+    if (out) return str.replace(trimmed, out);
+  }
+
+  // 2. 動的な数字を含むテキストのパターン変換
+  if (lang !== 'ja') {
+    if (trimmed.startsWith('達成率:')) {
+      const m = trimmed.match(/(\d+)\s*\/\s*(\d+)/);
+      if (m) {
+        const lbl = { en: `Progress: ${m[1]} / ${m[2]}`, ko: `달성률: ${m[1]} / ${m[2]}`, zh: `达成率: ${m[1]} / ${m[2]}` };
+        return str.replace(trimmed, lbl[lang]);
+      }
+    }
+    if (trimmed.includes('ロック') && trimmed.includes('マス')) {
+      const m = trimmed.match(/(\d+)マス/);
+      if (m) {
+        const lbl = { en: `${m[1]}-Block`, ko: `${m[1]}칸 블록`, zh: `${m[1]}格方块` };
+        return str.replace(trimmed, lbl[lang]);
+      }
+    }
+  }
+  return str;
+}
+
+let isTranslatingDom = false;
+function translateAllDOM(rootNode, lang) {
+  if (isTranslatingDom) return;
+  isTranslatingDom = true;
+  try {
+    document.documentElement.lang = lang;
+
+    // data-i18n 属性要素の翻訳
+    if (typeof I18N_DICT !== 'undefined') {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (key && I18N_DICT[lang] && I18N_DICT[lang][key]) {
+          el.innerText = I18N_DICT[lang][key];
+        }
+      });
+    }
+
+    // 全テキストノードを一括スキャンして翻訳
+    const walker = document.createTreeWalker(rootNode || document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      const pTag = node.parentElement ? node.parentElement.tagName : '';
+      if (pTag === 'SCRIPT' || pTag === 'STYLE' || pTag === 'TEXTAREA') continue;
+      const nextVal = translateSingleString(node.nodeValue, lang);
+      if (nextVal !== node.nodeValue) {
+        node.nodeValue = nextVal;
+      }
+    }
+  } finally {
+    isTranslatingDom = false;
+  }
 }
 
 function setGameLanguage(lang) {
-  if (!I18N_DICT[lang]) lang = 'en';
+  if (!['en', 'ja', 'ko', 'zh'].includes(lang)) lang = 'en';
   currentLang = lang;
   try { localStorage.setItem('decaris_lang', lang); } catch (e) {}
-
   const sel = document.getElementById('lang-select');
   if (sel && sel.value !== lang) sel.value = lang;
-
-  // data-i18n 属性を持つ全要素を一括翻訳
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (key && I18N_DICT[lang][key]) {
-      el.innerText = I18N_DICT[lang][key];
-    }
-  });
-
-  // オンラインロビー・ポーズ・リザルト等のテキストも同期
-  const mapList = [
-    ['#screen-online-lobby h3:first-of-type', 'rec_room_title'],
-    ['#screen-online-lobby button[onclick*="recommend"]', 'rec_room_btn'],
-    ['#screen-online-lobby button[onclick*="private_host"]', 'priv_create_btn'],
-    ['#screen-online-lobby button[onclick*="private_join"]', 'priv_join_btn'],
-    ['#screen-online-lobby > .panel > button.secondary', 'btn_back_title'],
-    ['#screen-online-personal h2', 'step1_title'],
-    ['#screen-online-rules h2', 'step2_title'],
-    ['#pause-overlay .gameover-title', 'pause_title'],
-    ['#pause-overlay button[onclick="resumeGame()"]', 'btn_resume'],
-    ['#pause-overlay button[onclick="returnToSettings()"]', 'btn_back_settings'],
-    ['#gameover-retry-btn', 'btn_retry']
-  ];
-  mapList.forEach(([selector, key]) => {
-    const el = document.querySelector(selector);
-    if (el) el.innerText = t(key);
-  });
-
-  const prefLbl = document.querySelector('#online-prefer-opp-box label');
-  if (prefLbl) {
-    const chk = prefLbl.querySelector('input');
-    prefLbl.innerHTML = '';
-    if (chk) prefLbl.appendChild(chk);
-    prefLbl.appendChild(document.createTextNode(' ' + t('prefer_opp_lbl')));
-  }
+  translateAllDOM(document.body, lang);
 }
 
-// 起動時に標準言語（英語）または保存済み言語を即適用
+// 画面遷移や動的生成されたテキスト（実績一覧・戦績カード・設定リスト等）も自動翻訳する監視フック
+const i18nObserver = new MutationObserver(() => {
+  if (!isTranslatingDom) {
+    translateAllDOM(document.body, currentLang);
+  }
+});
+i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+// 起動時に標準言語（英語、または保存済み言語）を即座に適用
 setGameLanguage(currentLang);
 
 showScreen('screen-title');
