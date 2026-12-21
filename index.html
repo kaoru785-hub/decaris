@@ -4128,7 +4128,18 @@ function showScreen(sid) {
   document.getElementById(sid).classList.add('active');
   TitleBgAnim.setScreen(sid);
 }
-function goToSettings() { if (document.activeElement) document.activeElement.blur(); listeningTarget = null; renderConfigLists(); syncHandlingSlidersUI(); SoundFX.button(); updateGamepadStatusUI(); showScreen('screen-settings'); }
+function goToSettings() {
+  if (document.activeElement) document.activeElement.blur();
+  SoundFX.button();
+  isReturningToOnlinePersonal = false;
+  isOnlineSession = false;
+  listeningTarget = null;
+  renderConfigLists();
+  syncHandlingSlidersUI();
+  updateGamepadStatusUI();
+  showScreen('screen-settings');
+}
+
 function backToTitle() { if (document.activeElement) document.activeElement.blur(); updateTitleHighScoresUI(); SoundFX.button(); showScreen('screen-title'); }
 function exitDesktopApp() {
   if (typeof SoundFX !== 'undefined') SoundFX.button();
@@ -4136,13 +4147,18 @@ function exitDesktopApp() {
     window.close();
   }, 120);
 }
-function startFromSettings() { if (document.activeElement) document.activeElement.blur(); SoundFX.button(); 
-    if (isReturningToOnlinePersonal) {
+function startFromSettings() {
+  if (document.activeElement) document.activeElement.blur();
+  SoundFX.button();
+  if (isReturningToOnlinePersonal) {
     isReturningToOnlinePersonal = false;
     showScreen('screen-online-personal');
     return;
   }
-showScreen('screen-game'); startGame(); 
+  isOnlineSession = false;
+  isRatedMatch = false;
+  showScreen('screen-game');
+  startGame();
 }
 function pauseGame() {
   if (gameOver || isCountingDown || isPaused) return;
@@ -4785,39 +4801,40 @@ try {
   if (sr !== null && !isNaN(Number(sr))) onlineRating = Number(sr);
 } catch (e) {}
 
-// 日替わり倍率（平日は0.8〜1.3倍、土日は1.5〜2.0倍）と時間帯倍率（朝50%・昼100%・夜200%）を算出
 function getCurrentRateMultiplierInfo() {
   const now = new Date();
   const day = now.getDay(); // 0:日曜, 6:土曜
   const isWeekend = (day === 0 || day === 6);
 
-  // 日付（YYYYMMDD）からその日固定の擬似乱数（0.0〜1.0）を生成
+  // 日付シードから日替わり倍率を算出（平日: 0.8〜1.3 / 土日: 1.5〜2.0）
   const dateSeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
   const pseudoRand = Math.abs(Math.sin(dateSeed * 12.9898) * 43758.5453) % 1;
 
-  // 日替わり倍率（小数第1位まで）
   const dailyMult = isWeekend
-    ? Math.round((1.5 + pseudoRand * 0.5) * 10) / 10   // 土日: 1.5 〜 2.0
-    : Math.round((0.8 + pseudoRand * 0.5) * 10) / 10;  // 平日: 0.8 〜 1.3
+    ? Math.round((1.5 + pseudoRand * 0.5) * 10) / 10
+    : Math.round((0.8 + pseudoRand * 0.5) * 10) / 10;
 
-  // 時間帯倍率（朝: 5〜11時 = 0.5 / 昼: 12〜17時 = 1.0 / 夜: 18〜4時 = 2.0）
+  // 時間帯倍率（朝5〜11時: 50% / 昼12〜17時: 100% / 夜18〜4時: 200%）
   const hour = now.getHours();
   let timeMult = 1.0;
-  let timeLabel = '昼(100%)';
+  let timeLabel = '昼100%';
   if (hour >= 5 && hour < 12) {
     timeMult = 0.5;
-    timeLabel = '朝(50%)';
+    timeLabel = '朝50%';
   } else if (hour >= 12 && hour < 18) {
     timeMult = 1.0;
-    timeLabel = '昼(100%)';
+    timeLabel = '昼100%';
   } else {
     timeMult = 2.0;
-    timeLabel = '夜(200%)';
+    timeLabel = '夜200%';
   }
 
   const totalMult = Math.round(dailyMult * timeMult * 100) / 100;
-  const dayLabel = isWeekend ? '土日ボーナス' : '日替わり';
-  return { dailyMult, timeMult, totalMult, dayLabel, timeLabel };
+  // 基準値 50 × 日替わり倍率 × 時間帯倍率 ＝ 的確な基準変動値
+  const exactBaseDelta = Math.round(50 * dailyMult * timeMult);
+  const dayLabel = isWeekend ? '土日' : '日替わり';
+
+  return { dailyMult, timeMult, totalMult, exactBaseDelta, dayLabel, timeLabel };
 }
 
 function updateOnlineRatingUI() {
@@ -4829,12 +4846,11 @@ function updateOnlineRatingUI() {
   const bonusEl = document.getElementById('lobby-rate-bonus-text');
   if (bonusEl) {
     const info = getCurrentRateMultiplierInfo();
-    bonusEl.innerText = `${info.dayLabel} ×${info.dailyMult.toFixed(1)} × ${info.timeLabel} ＝ ×${info.totalMult.toFixed(2)}`;
+    bonusEl.innerText = `50 × ${info.dayLabel}(×${info.dailyMult.toFixed(1)}) × ${info.timeLabel} ＝ ±${info.exactBaseDelta}`;
   }
 }
 updateOnlineRatingUI();
 
-// 日替わり倍率 × 時間帯倍率を適用してレートを増減
 function applyOnlineRatingResult(isWin) {
   const box = document.getElementById('online-rating-result-box');
   if (!isOnlineSession || !isRatedMatch) {
@@ -4843,11 +4859,11 @@ function applyOnlineRatingResult(isWin) {
   }
 
   const info = getCurrentRateMultiplierInfo();
+  // 同レート相手なら expected=0.5 なので、2 * (0.5) * exactBaseDelta = exactBaseDelta がそのまま増減する
   const expected = 1 / (1 + Math.pow(10, (opponentOnlineRating - onlineRating) / 400));
   const actual = isWin ? 1 : 0;
 
-  // 基本基準値を 24 → 50 に引き上げ、最低変動幅も ±10 に拡大
-  let delta = Math.round(50 * (actual - expected) * info.totalMult);
+  let delta = Math.round(2 * (actual - expected) * info.exactBaseDelta);
   if (isWin && delta < 10) delta = 10;
   if (!isWin && delta > -10) delta = -10;
 
@@ -4860,7 +4876,7 @@ function applyOnlineRatingResult(isWin) {
     box.style.display = 'block';
     const detailEl = document.getElementById('rate-bonus-detail');
     if (detailEl) {
-      detailEl.innerText = `${info.dayLabel} ×${info.dailyMult.toFixed(1)} × ${info.timeLabel}（合計 ×${info.totalMult.toFixed(2)}）`;
+      detailEl.innerText = `50 × ${info.dayLabel}(×${info.dailyMult.toFixed(1)}) × ${info.timeLabel} ＝ 基準±${info.exactBaseDelta}`;
     }
     document.getElementById('rate-before-val').innerText = before;
     document.getElementById('rate-after-val').innerText = onlineRating;
@@ -4869,6 +4885,7 @@ function applyOnlineRatingResult(isWin) {
     diffEl.style.color = delta >= 0 ? '#4ecca3' : '#e94560';
   }
 }
+
 
 const NetPlayManager = {
   ws: null,
