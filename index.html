@@ -604,6 +604,10 @@
         <div style="background:#0f3460; border:1px solid #ffd166; border-radius:20px; padding:4px 16px; font-weight:bold; color:#ffd166; font-size:0.92em;">
           🏆 <span data-i18n="lbl_rate_short">RATE</span>: <span id="lobby-online-rating">2000</span>
         </div>
+        <div style="background:#0f3460; border:1px solid #ff69b4; border-radius:20px; padding:4px 16px; font-weight:bold; color:#ff69b4; font-size:0.92em;">
+          ⚡ <span id="lobby-rate-bonus-text">RATE ×1.0</span>
+        </div>
+
         <div style="background:#0f3460; border:1px solid #4ecca3; border-radius:20px; padding:4px 16px; font-weight:bold; color:#4ecca3; font-size:0.92em;">
           👥 <span data-i18n="lbl_online_users">ONLINE</span>: <span id="lobby-online-count">-</span> / <span id="lobby-max-count">100</span>
         </div>
@@ -1332,7 +1336,7 @@
         </div>
       <!-- オンライン戦レート変動表示 -->
       <div id="online-rating-result-box" style="display:none; background:rgba(15,52,96,0.9); border:2px solid #ffd166; border-radius:8px; padding:8px 20px; margin-bottom:12px; text-align:center;">
-        <div style="font-size:0.8em; color:#00f0f0;">ONLINE RATE（試合時間倍率 <span id="rate-time-mult">×1.0</span>）</div>
+        <div style="font-size:0.8em; color:#00f0f0;" id="rate-bonus-detail">ONLINE RATE（×1.0）</div>
         <div style="font-size:1.35em; font-weight:bold; color:#ffd166; margin-top:2px;">
           <span id="rate-before-val">2000</span> → <span id="rate-after-val">2025</span>
           <span id="rate-diff-val" style="font-size:0.85em; margin-left:6px;">(+25)</span>
@@ -4627,6 +4631,7 @@ function goToOnlineLobby() {
   isReturningToOnlinePersonal = false;
   if (typeof NetPlayManager !== 'undefined') NetPlayManager.connectAndSend('PING_STATS', {});
   showScreen('screen-online-lobby');
+  updateOnlineRatingUI();
 }
 
 function selectOnlineRoomType(type) {
@@ -4780,40 +4785,56 @@ try {
   if (sr !== null && !isNaN(Number(sr))) onlineRating = Number(sr);
 } catch (e) {}
 
+// 日替わり倍率（平日は0.8〜1.3倍、土日は1.5〜2.0倍）と時間帯倍率（朝50%・昼100%・夜200%）を算出
+function getCurrentRateMultiplierInfo() {
+  const now = new Date();
+  const day = now.getDay(); // 0:日曜, 6:土曜
+  const isWeekend = (day === 0 || day === 6);
+
+  // 日付（YYYYMMDD）からその日固定の擬似乱数（0.0〜1.0）を生成
+  const dateSeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const pseudoRand = Math.abs(Math.sin(dateSeed * 12.9898) * 43758.5453) % 1;
+
+  // 日替わり倍率（小数第1位まで）
+  const dailyMult = isWeekend
+    ? Math.round((1.5 + pseudoRand * 0.5) * 10) / 10   // 土日: 1.5 〜 2.0
+    : Math.round((0.8 + pseudoRand * 0.5) * 10) / 10;  // 平日: 0.8 〜 1.3
+
+  // 時間帯倍率（朝: 5〜11時 = 0.5 / 昼: 12〜17時 = 1.0 / 夜: 18〜4時 = 2.0）
+  const hour = now.getHours();
+  let timeMult = 1.0;
+  let timeLabel = '昼(100%)';
+  if (hour >= 5 && hour < 12) {
+    timeMult = 0.5;
+    timeLabel = '朝(50%)';
+  } else if (hour >= 12 && hour < 18) {
+    timeMult = 1.0;
+    timeLabel = '昼(100%)';
+  } else {
+    timeMult = 2.0;
+    timeLabel = '夜(200%)';
+  }
+
+  const totalMult = Math.round(dailyMult * timeMult * 100) / 100;
+  const dayLabel = isWeekend ? '土日ボーナス' : '日替わり';
+  return { dailyMult, timeMult, totalMult, dayLabel, timeLabel };
+}
+
 function updateOnlineRatingUI() {
   const tEl = document.getElementById('title-online-rating');
   const lEl = document.getElementById('lobby-online-rating');
   if (tEl) tEl.innerText = onlineRating;
   if (lEl) lEl.innerText = onlineRating;
+
+  const bonusEl = document.getElementById('lobby-rate-bonus-text');
+  if (bonusEl) {
+    const info = getCurrentRateMultiplierInfo();
+    bonusEl.innerText = `${info.dayLabel} ×${info.dailyMult.toFixed(1)} × ${info.timeLabel} ＝ ×${info.totalMult.toFixed(2)}`;
+  }
 }
 updateOnlineRatingUI();
 
-let playerName = 'PLAYER';
-let opponentPlayerName = 'PLAYER';
-
-try {
-  const sn = localStorage.getItem('decaris_player_name');
-  if (sn && sn.trim()) playerName = sn.trim().slice(0, 12);
-} catch (e) {}
-
-function savePlayerName(val) {
-  const cleaned = (val || '').trim().slice(0, 12);
-  playerName = cleaned || 'PLAYER';
-  try { localStorage.setItem('decaris_player_name', playerName); } catch (e) {}
-  const tIn = document.getElementById('player-name-input');
-  const lIn = document.getElementById('lobby-player-name-input');
-  if (tIn && tIn.value !== val) tIn.value = val;
-  if (lIn && lIn.value !== val) lIn.value = val;
-}
-
-(function initPlayerNameUI() {
-  const initVal = (playerName === 'PLAYER') ? '' : playerName;
-  const tIn = document.getElementById('player-name-input');
-  const lIn = document.getElementById('lobby-player-name-input');
-  if (tIn) tIn.value = initVal;
-  if (lIn) lIn.value = initVal;
-})();
-
+// 日替わり倍率 × 時間帯倍率を適用してレートを増減
 function applyOnlineRatingResult(isWin) {
   const box = document.getElementById('online-rating-result-box');
   if (!isOnlineSession || !isRatedMatch) {
@@ -4821,14 +4842,14 @@ function applyOnlineRatingResult(isWin) {
     return;
   }
 
-  const elapsedSec = onlineMatchStartTime > 0 ? Math.max(1, (performance.now() - onlineMatchStartTime) / 1000) : 30;
-  const timeMult = Math.min(2.0, 1.0 + (elapsedSec / 300));
-
+  const info = getCurrentRateMultiplierInfo();
   const expected = 1 / (1 + Math.pow(10, (opponentOnlineRating - onlineRating) / 400));
   const actual = isWin ? 1 : 0;
-  let delta = Math.round(24 * (actual - expected) * timeMult);
-  if (isWin && delta < 5) delta = 5;
-  if (!isWin && delta > -5) delta = -5;
+
+  // 基本基準値を 24 → 50 に引き上げ、最低変動幅も ±10 に拡大
+  let delta = Math.round(50 * (actual - expected) * info.totalMult);
+  if (isWin && delta < 10) delta = 10;
+  if (!isWin && delta > -10) delta = -10;
 
   const before = onlineRating;
   onlineRating = Math.max(100, onlineRating + delta);
@@ -4837,7 +4858,10 @@ function applyOnlineRatingResult(isWin) {
 
   if (box) {
     box.style.display = 'block';
-    document.getElementById('rate-time-mult').innerText = `×${timeMult.toFixed(2)}`;
+    const detailEl = document.getElementById('rate-bonus-detail');
+    if (detailEl) {
+      detailEl.innerText = `${info.dayLabel} ×${info.dailyMult.toFixed(1)} × ${info.timeLabel}（合計 ×${info.totalMult.toFixed(2)}）`;
+    }
     document.getElementById('rate-before-val').innerText = before;
     document.getElementById('rate-after-val').innerText = onlineRating;
     const diffEl = document.getElementById('rate-diff-val');
