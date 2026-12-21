@@ -4,6 +4,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
+const MAX_ONLINE_PLAYERS = 60; // ★ サーバーの最大同時接続人数（60人上限）
 
 const server = http.createServer((req, res) => {
   let reqPath = req.url === '/' ? '/index.html' : req.url.split('?')[0];
@@ -35,15 +36,25 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server });
 
-// ★ おすすめルーム待機リスト（複数人からレートが最も近い相手を探す）
-const recommendQueue = [];      // { ws, rating, preferOpponent, rule, special }
-const privateRooms = new Map(); // roomId -> { hostWs, hostRating, hostRule, hostSpecial }
+const recommendQueue = [];      // { ws, rating, name, preferOpponent, rule, special }
+const privateRooms = new Map(); // roomId -> { hostWs, hostRating, hostName, hostRule, hostSpecial }
 const activePairs = new Map();  // ws -> opponentWs
 
 function sendJson(ws, type, payload, roomId = '') {
   if (ws && ws.readyState === 1) {
     ws.send(JSON.stringify({ type, payload, roomId }));
   }
+}
+
+// ★ 全プレイヤーに「現在のオンライン人数 / 最大人数」を配信する
+function broadcastServerStats() {
+  let count = 0;
+  wss.clients.forEach(client => {
+    if (client.readyState === 1) count++;
+  });
+  wss.clients.forEach(client => {
+    sendJson(client, 'SERVER_STATS', { onlineCount: count, maxCount: MAX_ONLINE_PLAYERS });
+  });
 }
 
 function cleanupPlayer(ws) {
@@ -66,10 +77,26 @@ function cleanupPlayer(ws) {
 }
 
 wss.on('connection', (ws) => {
+  // 最大人数オーバー時は満員通知を送って切断
+  if (wss.clients.size > MAX_ONLINE_PLAYERS) {
+    sendJson(ws, 'SERVER_FULL', { maxCount: MAX_ONLINE_PLAYERS });
+    ws.close();
+    return;
+  }
+
+  // 新規接続時に全員の人数表示を更新
+  broadcastServerStats();
+
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch (e) { return; }
     const { type, payload, roomId } = msg;
+
+    // 統計リクエスト（ロビーを開いた時）
+    if (type === 'PING_STATS') {
+      broadcastServerStats();
+      return;
+    }
 
     // A. おすすめルーム（レート近接マッチング ＋ プレイヤー名交換）
     if (type === 'REC_SEEK') {
@@ -186,8 +213,14 @@ wss.on('connection', (ws) => {
     }
   });
 
-  ws.on('close', () => cleanupPlayer(ws));
-  ws.on('error', () => cleanupPlayer(ws));
+  ws.on('close', () => {
+    cleanupPlayer(ws);
+    broadcastServerStats();
+  });
+  ws.on('error', () => {
+    cleanupPlayer(ws);
+    broadcastServerStats();
+  });
 });
 
 server.listen(PORT, '0.0.0.0', () => {

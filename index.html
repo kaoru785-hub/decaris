@@ -589,9 +589,15 @@
   <div id="screen-online-lobby" class="screen">
     <div class="panel" style="width: 680px; max-width: 95vw; text-align:center;">
       <h2 style="font-size:1.3em; color:#00f0f0;">🌐 オンラインプレイ</h2>
-      <div style="display:inline-block; background:#0f3460; border:1px solid #ffd166; border-radius:20px; padding:4px 18px; margin-bottom:10px; font-weight:bold; color:#ffd166;">
-        🏆 現在のオンラインレート：<span id="lobby-online-rating">2000</span>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <div style="background:#0f3460; border:1px solid #ffd166; border-radius:20px; padding:4px 16px; font-weight:bold; color:#ffd166; font-size:0.92em;">
+          🏆 現在のレート：<span id="lobby-online-rating">2000</span>
+        </div>
+        <div style="background:#0f3460; border:1px solid #4ecca3; border-radius:20px; padding:4px 16px; font-weight:bold; color:#4ecca3; font-size:0.92em;">
+          👥 オンライン人数：<span id="lobby-online-count">-</span> / <span id="lobby-max-count">60</span> 人
+        </div>
       </div>
+
       <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:center; gap:8px;">
         <span style="font-size:0.88em; color:#ccc;">プレイヤー名：</span>
         <input type="text" id="lobby-player-name-input" maxlength="12" placeholder="PLAYER" oninput="savePlayerName(this.value)" style="width:170px; padding:5px 8px; background:#1a1a2e; color:#ffd166; border:1px solid #4ecca3; border-radius:5px; font-weight:bold; text-align:center;">
@@ -723,6 +729,7 @@
       <div id="online-personal-status" style="font-size:0.85em; color:#ffd166; margin-bottom:8px; text-align:center;"></div>
 
       <div class="settings-footer">
+        
         <button type="button" class="secondary" style="flex:1;" onclick="goToOnlineLobby()">ルーム選択へ戻る</button>
         <button type="button" id="online-personal-next-btn" style="flex:2;" onclick="finishOnlinePersonalSettings()">次へ（対戦ルール設定）</button>
       </div>
@@ -4608,6 +4615,7 @@ function goToOnlineLobby() {
   SoundFX.button();
   if (typeof NetPlayManager !== 'undefined') NetPlayManager.disconnect();
   isReturningToOnlinePersonal = false;
+  if (typeof NetPlayManager !== 'undefined') NetPlayManager.connectAndSend('PING_STATS', {});
   showScreen('screen-online-lobby');
 }
 
@@ -5001,6 +5009,18 @@ const NetPlayManager = {
 
   handleMessage: function(msg) {
     if (!msg) return;
+    if (msg.type === 'SERVER_STATS') {
+      const cEl = document.getElementById('lobby-online-count');
+      const mEl = document.getElementById('lobby-max-count');
+      if (cEl) cEl.innerText = msg.payload.onlineCount;
+      if (mEl) mEl.innerText = msg.payload.maxCount;
+      return;
+    }
+
+    if (msg.type === 'SERVER_FULL') {
+      alert(`現在サーバーが満員（上限 ${msg.payload.maxCount} 人）です。少し時間を置いてから再度お試しください。`);
+      return;
+    }
 
     if (msg.type === 'PRIV_CREATED') {
       this.roomId = msg.payload.roomId;
