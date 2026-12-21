@@ -7,7 +7,15 @@ const PORT = process.env.PORT || 3000;
 const MAX_ONLINE_PLAYERS = 100; // ★ サーバーの最大同時接続人数（100人上限）
 
 const server = http.createServer((req, res) => {
-  let reqPath = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+  // ★ %20（半角スペース）や日本語ファイル名を正しく元のファイル名に戻す
+  let rawPath = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+  let reqPath;
+  try {
+    reqPath = decodeURIComponent(rawPath);
+  } catch (e) {
+    reqPath = rawPath;
+  }
+
   const filePath = path.join(__dirname, reqPath);
   const ext = path.extname(filePath).toLowerCase();
 
@@ -20,7 +28,9 @@ const server = http.createServer((req, res) => {
     '.ico': 'image/x-icon',
     '.mp3': 'audio/mpeg',
     '.wav': 'audio/wav',
-    '.ogg': 'audio/ogg'
+    '.ogg': 'audio/ogg',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm'
   };
 
   fs.readFile(filePath, (err, content) => {
