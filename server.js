@@ -71,12 +71,12 @@ wss.on('connection', (ws) => {
     try { msg = JSON.parse(raw.toString()); } catch (e) { return; }
     const { type, payload, roomId } = msg;
 
-    // A. おすすめルーム（レート近接マッチング）
+    // A. おすすめルーム（レート近接マッチング ＋ プレイヤー名交換）
     if (type === 'REC_SEEK') {
       cleanupPlayer(ws);
       const myRating = Number(payload.rating || 2000);
+      const myName = String(payload.name || 'PLAYER').slice(0, 12);
 
-      // 待機中のプレイヤーの中から「最もレート差が小さい相手」を探す
       let bestIdx = -1;
       let minDiff = Infinity;
       for (let i = 0; i < recommendQueue.length; i++) {
@@ -102,7 +102,8 @@ wss.on('connection', (ws) => {
           isRated: true,
           adoptedRule,
           opponentSpecial: payload.special,
-          opponentRating: myRating
+          opponentRating: myRating,
+          opponentName: myName
         }, newRoomId);
 
         sendJson(ws, 'REC_MATCHED', {
@@ -110,12 +111,14 @@ wss.on('connection', (ws) => {
           isRated: true,
           adoptedRule,
           opponentSpecial: host.special,
-          opponentRating: host.rating
+          opponentRating: host.rating,
+          opponentName: host.name
         }, newRoomId);
       } else {
         recommendQueue.push({
           ws,
           rating: myRating,
+          name: myName,
           preferOpponent: !!payload.preferOpponent,
           rule: payload.rule,
           special: payload.special
@@ -124,7 +127,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // B. プライベートルーム作成（レート変動なし）
+    // B. プライベートルーム作成（ホスト名保存）
     if (type === 'PRIV_CREATE') {
       cleanupPlayer(ws);
       let code;
@@ -135,6 +138,7 @@ wss.on('connection', (ws) => {
       privateRooms.set(code, {
         hostWs: ws,
         hostRating: Number(payload.rating || 2000),
+        hostName: String(payload.name || 'PLAYER').slice(0, 12),
         hostRule: payload.rule,
         hostSpecial: payload.special
       });
@@ -142,7 +146,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // C. プライベートルーム参加
+    // C. プライベートルーム参加（お互いの名前交換）
     if (type === 'PRIV_JOIN') {
       const room = privateRooms.get(roomId);
       if (!room || room.hostWs.readyState !== 1) {
@@ -153,12 +157,15 @@ wss.on('connection', (ws) => {
       activePairs.set(room.hostWs, ws);
       activePairs.set(ws, room.hostWs);
 
+      const guestName = String(payload.name || 'PLAYER').slice(0, 12);
+
       sendJson(room.hostWs, 'PRIV_START', {
         isHost: true,
         isRated: false,
         adoptedRule: room.hostRule,
         opponentSpecial: payload.special,
-        opponentRating: Number(payload.rating || 2000)
+        opponentRating: Number(payload.rating || 2000),
+        opponentName: guestName
       }, roomId);
 
       sendJson(ws, 'PRIV_START', {
@@ -166,7 +173,8 @@ wss.on('connection', (ws) => {
         isRated: false,
         adoptedRule: room.hostRule,
         opponentSpecial: room.hostSpecial,
-        opponentRating: room.hostRating
+        opponentRating: room.hostRating,
+        opponentName: room.hostName
       }, roomId);
       return;
     }

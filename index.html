@@ -555,6 +555,11 @@
     <div style="margin-top:6px; font-size:0.95em; color:#00f0f0; font-weight:bold;">
       現在のオンラインレート：<span id="title-online-rating" style="color:#ffd166; font-size:1.15em;">2000</span>
     </div>
+        <div style="margin-top:10px; display:flex; align-items:center; justify-content:center; gap:8px;">
+      <span style="font-size:0.9em; color:#ccc; font-weight:bold;">プレイヤー名：</span>
+      <input type="text" id="player-name-input" maxlength="12" placeholder="名前を入力 (12文字まで)" oninput="savePlayerName(this.value)" style="width:190px; padding:6px 10px; background:#0f3460; color:#ffd166; border:1px solid #4ecca3; border-radius:6px; font-weight:bold; text-align:center; font-size:0.95em;">
+    </div>
+
     <button class="secondary" style="margin-top:14px; width:220px; padding:10px; font-size:1.0em; border-color:#ffd166; color:#ffd166;" onclick="goToRecords()">🏆 実績・プレイ戦績</button>
     <button class="secondary" style="margin-top:14px; width:180px; padding:10px; font-size:0.95em;" onclick="exitDesktopApp()">✕ ゲームを閉じる</button>
   </div>
@@ -583,10 +588,15 @@
     <!-- ①-C オンライン：ルーム選択画面 -->
   <div id="screen-online-lobby" class="screen">
     <div class="panel" style="width: 680px; max-width: 95vw; text-align:center;">
-      <h2 style="font-size:1.3em; color:#00f0f0;">🌐 オンラインプレイ（ローカル通信テスト）</h2>
+      <h2 style="font-size:1.3em; color:#00f0f0;">🌐 オンラインプレイ</h2>
       <div style="display:inline-block; background:#0f3460; border:1px solid #ffd166; border-radius:20px; padding:4px 18px; margin-bottom:10px; font-weight:bold; color:#ffd166;">
         🏆 現在のオンラインレート：<span id="lobby-online-rating">2000</span>
       </div>
+      <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:center; gap:8px;">
+        <span style="font-size:0.88em; color:#ccc;">プレイヤー名：</span>
+        <input type="text" id="lobby-player-name-input" maxlength="12" placeholder="PLAYER" oninput="savePlayerName(this.value)" style="width:170px; padding:5px 8px; background:#1a1a2e; color:#ffd166; border:1px solid #4ecca3; border-radius:5px; font-weight:bold; text-align:center;">
+      </div>
+
       <p style="font-size:0.85em; color:#ccc; margin-bottom:18px;">
         ※ブラウザを2つ（2タブ）開いてマッチングをテストできます
       </p>
@@ -2405,7 +2415,7 @@ function updateGamepadStatusUI() {
       badge.style.color = '#4ecca3'; badge.style.borderColor = '#4ecca3';
     }
   }
-  if (p1Tag) p1Tag.innerText = (dev.p1Type === 'gamepad') ? '1P (コントローラー)' : '1P (キーボード)';
+  if (p1Tag) p1Tag.innerText = (dev.p1Type === 'gamepad') ? `${playerName} (パッド)` : `${playerName} (キー)`;
   if (p2Tag) p2Tag.innerText = (dev.p2Type === 'gamepad') ? '2P (コントローラー)' : 'COM (AI)';
   if (padHelp) padHelp.style.display = (currentGameMode === 'vs' && dev.p2Type === 'gamepad') ? 'block' : 'none';
     // ★ 2PがCOM（コントローラー未接続）のときは、2Pの「プラットフォーム」を選択不可にする
@@ -4760,6 +4770,32 @@ function updateOnlineRatingUI() {
 }
 updateOnlineRatingUI();
 
+let playerName = 'PLAYER';
+let opponentPlayerName = 'PLAYER';
+
+try {
+  const sn = localStorage.getItem('decaris_player_name');
+  if (sn && sn.trim()) playerName = sn.trim().slice(0, 12);
+} catch (e) {}
+
+function savePlayerName(val) {
+  const cleaned = (val || '').trim().slice(0, 12);
+  playerName = cleaned || 'PLAYER';
+  try { localStorage.setItem('decaris_player_name', playerName); } catch (e) {}
+  const tIn = document.getElementById('player-name-input');
+  const lIn = document.getElementById('lobby-player-name-input');
+  if (tIn && tIn.value !== val) tIn.value = val;
+  if (lIn && lIn.value !== val) lIn.value = val;
+}
+
+(function initPlayerNameUI() {
+  const initVal = (playerName === 'PLAYER') ? '' : playerName;
+  const tIn = document.getElementById('player-name-input');
+  const lIn = document.getElementById('lobby-player-name-input');
+  if (tIn) tIn.value = initVal;
+  if (lIn) lIn.value = initVal;
+})();
+
 function applyOnlineRatingResult(isWin) {
   const box = document.getElementById('online-rating-result-box');
   if (!isOnlineSession || !isRatedMatch) {
@@ -4927,6 +4963,7 @@ const NetPlayManager = {
     const stEl = document.getElementById('online-match-status');
     if (stEl) stEl.innerText = '🔍 おすすめルームで対戦相手を探しています...';
     this.connectAndSend('REC_SEEK', {
+      name: playerName,
       rating: onlineRating,
       preferOpponent: preferOpp,
       rule: this.collectOnlineRuleSnapshot(),
@@ -4941,6 +4978,7 @@ const NetPlayManager = {
     const stEl = document.getElementById('online-match-status');
     if (stEl) stEl.innerText = '⏳ サーバーにルームを作成しています...';
     this.connectAndSend('PRIV_CREATE', {
+      name: playerName,
       rating: onlineRating,
       rule: this.collectOnlineRuleSnapshot(),
       special: this.collectMyPersonalSpecial()
@@ -4955,6 +4993,7 @@ const NetPlayManager = {
     const stEl = document.getElementById('online-personal-status');
     if (stEl) stEl.innerText = `🔑 ルームID【 ${code} 】へ接続中...`;
     this.connectAndSend('PRIV_JOIN', {
+      name: playerName,
       rating: onlineRating,
       special: this.collectMyPersonalSpecial()
     }, code);
@@ -4984,6 +5023,7 @@ const NetPlayManager = {
       isOnlineSession = true;
       isRatedMatch = !!msg.payload.isRated;
       opponentOnlineRating = Number(msg.payload.opponentRating || 2000);
+      opponentPlayerName = String(msg.payload.opponentName || 'PLAYER');
       this.applyMatchedSettings(msg.payload.adoptedRule, msg.payload.opponentSpecial);
       this.launchNetMatch();
       return;
@@ -5120,9 +5160,12 @@ const NetPlayManager = {
     showScreen('screen-game');
     startGame();
     onlineMatchStartTime = performance.now();
+    document.getElementById('p1-tag').innerText = isRatedMatch
+      ? `${playerName} (RATE: ${onlineRating})`
+      : `${playerName} (1P)`;
     document.getElementById('p2-tag').innerText = isRatedMatch
-      ? `2P (RATE: ${opponentOnlineRating})`
-      : '2P (プライベート対戦)';
+      ? `${opponentPlayerName} (RATE: ${opponentOnlineRating})`
+      : `${opponentPlayerName} (2P)`;
 
     this.syncTimer = setInterval(() => {
       if (!this.isConnected || gameOver) return;
