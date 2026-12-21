@@ -1,0 +1,14 @@
+{
+  "name": "decaris",
+  "version": "1.0.0",
+  "description": "DECARIS Online",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "electron": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
