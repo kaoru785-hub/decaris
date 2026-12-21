@@ -2418,6 +2418,32 @@ function resolvePlayerDevices() {
 }
 function isP2HumanGamepad() { return resolvePlayerDevices().p2Type === 'gamepad'; }
 
+var playerName = 'PLAYER';
+var opponentPlayerName = 'PLAYER';
+
+try {
+  const sn = localStorage.getItem('decaris_player_name');
+  if (sn && sn.trim()) playerName = sn.trim().slice(0, 12);
+} catch (e) {}
+
+function savePlayerName(val) {
+  const cleaned = (val || '').trim().slice(0, 12);
+  playerName = cleaned || 'PLAYER';
+  try { localStorage.setItem('decaris_player_name', playerName); } catch (e) {}
+  const tIn = document.getElementById('player-name-input');
+  const lIn = document.getElementById('lobby-player-name-input');
+  if (tIn && tIn.value !== val) tIn.value = val;
+  if (lIn && lIn.value !== val) lIn.value = val;
+}
+
+(function initPlayerNameUI() {
+  const initVal = (playerName === 'PLAYER') ? '' : playerName;
+  const tIn = document.getElementById('player-name-input');
+  const lIn = document.getElementById('lobby-player-name-input');
+  if (tIn) tIn.value = initVal;
+  if (lIn) lIn.value = initVal;
+})();
+
 function updateGamepadStatusUI() {
   const dev = resolvePlayerDevices();
   const badge = document.getElementById('gamepad-status-badge');
@@ -4123,22 +4149,33 @@ function applyPerformanceSettings() {
 
 TitleBgAnim.init();
 
-function showScreen(sid) {
+function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(sid).classList.add('active');
-  TitleBgAnim.setScreen(sid);
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+  try {
+    if (typeof TitleBgAnim !== 'undefined' && TitleBgAnim.setScreen) {
+      TitleBgAnim.setScreen(id);
+    }
+  } catch (e) {}
 }
+
 function goToSettings() {
   if (document.activeElement) document.activeElement.blur();
-  SoundFX.button();
+  try { SoundFX.button(); } catch (e) {}
   isReturningToOnlinePersonal = false;
   isOnlineSession = false;
   listeningTarget = null;
-  renderConfigLists();
-  syncHandlingSlidersUI();
-  updateGamepadStatusUI();
+  try {
+    if (typeof renderConfigLists === 'function') renderConfigLists();
+    if (typeof syncHandlingSlidersUI === 'function') syncHandlingSlidersUI();
+    if (typeof updateGamepadStatusUI === 'function') updateGamepadStatusUI();
+  } catch (err) {
+    console.error('goToSettings error:', err);
+  }
   showScreen('screen-settings');
 }
+
 
 function backToTitle() { if (document.activeElement) document.activeElement.blur(); updateTitleHighScoresUI(); SoundFX.button(); showScreen('screen-title'); }
 function exitDesktopApp() {
