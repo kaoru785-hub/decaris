@@ -553,6 +553,7 @@
     </div>
 
     <button class="secondary" style="margin-top:14px; width:220px; padding:10px; font-size:1.0em; border-color:#ffd166; color:#ffd166;" onclick="goToRecords()" data-i18n="btn_records">🏆 TROPHIES & RECORDS</button>
+    <button class="secondary" style="margin-top:10px; width:220px; padding:10px; font-size:1.0em; border-color:#00f0f0; color:#00f0f0;" onclick="goToHowToPlay()" data-i18n="btn_howto">📖 HOW TO PLAY</button>
     <button class="secondary" style="margin-top:10px; width:180px; padding:8px; font-size:0.9em;" onclick="exitDesktopApp()" data-i18n="btn_exit">✕ EXIT GAME</button>
 
     <div class="highscore-board">
@@ -576,6 +577,57 @@
         <div class="hs-mode" style="color: #ff69b4;">MASTER (20G / 300L)</div>
         <div class="hs-val" id="hs-master">0</div>
       </div>
+    </div>
+  </div>
+  <!-- ①-A 遊び方・ルールガイド画面（モード別・複数ページ・動画付き） -->
+  <div id="screen-howto" class="screen">
+    <div class="panel" style="width: 880px; max-width: 95vw; max-height: 92vh; overflow-y: auto;">
+      <h2 style="color:#00f0f0; font-size:1.3em; margin-bottom:10px;" data-i18n="howto_title">📖 HOW TO PLAY & GAME GUIDE</h2>
+
+      <!-- モード選択タブ -->
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button type="button" id="howto-tab-basic" style="flex:1; margin-top:0; padding:8px; background:#00a896;" onclick="selectHowToCategory('basic')">🎮 1. プレイの基本</button>
+        <button type="button" id="howto-tab-online" class="secondary" style="flex:1; margin-top:0; padding:8px;" onclick="selectHowToCategory('online')">🌐 2. オンラインプレイ</button>
+        <button type="button" id="howto-tab-special" class="secondary" style="flex:1; margin-top:0; padding:8px;" onclick="selectHowToCategory('special')">⚡ 3. スペシャル＆昇格戦</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.05fr 1fr; gap:16px; margin-bottom:12px;">
+        <!-- 左側：モード別の動画 / ライブデモプレイヤー -->
+        <div style="background:#091d36; border:2px solid #4ecca3; border-radius:10px; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+          <div style="font-size:0.85em; color:#4ecca3; font-weight:bold; margin-bottom:6px;" id="howto-video-caption">🎬 DEMO VIDEO</div>
+
+          <!-- 録画動画（カテゴリごとに demo_basic.mp4 / demo_online.mp4 / demo_special.mp4 を自動読み込み） -->
+          <video id="howto-video-player" autoplay loop muted playsinline controls style="display:none; width:100%; border-radius:6px; border:1px solid #0f3460;"></video>
+
+          <!-- 動画ファイルがない場合に自動再生される実演デモキャンバス -->
+          <canvas id="howto-demo-canvas" width="320" height="240" style="background:#0f3460; border-radius:6px; border:1px solid #1a4b8c; width:100%; max-width:340px;"></canvas>
+
+          <div style="font-size:0.75em; color:#aaa; margin-top:6px;" id="howto-video-hint">
+            ※同じフォルダに動画を置くと自動で切り替わります
+          </div>
+        </div>
+
+        <!-- 右側：独自解説文 ＆ ページめくりエリア -->
+        <div style="background:#0f3460; border:1px solid #1a4b8c; border-radius:10px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; min-height:260px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1a4b8c; padding-bottom:6px; margin-bottom:10px;">
+              <h3 id="howto-page-title" style="color:#ffd166; margin:0; font-size:1.05em;">ページタイトル</h3>
+              <span id="howto-page-indicator" style="background:#16213e; color:#00f0f0; padding:2px 10px; border-radius:12px; font-size:0.82em; font-weight:bold;">1 / 1</span>
+            </div>
+            <div id="howto-page-body" style="font-size:0.88em; line-height:1.65; color:#eee; white-space:pre-line;">
+              ここに解説文が表示されます。
+            </div>
+          </div>
+
+          <!-- ページ切り替えボタン -->
+          <div style="display:flex; gap:10px; margin-top:14px; padding-top:10px; border-top:1px solid #1a4b8c;">
+            <button type="button" id="howto-prev-btn" class="secondary" style="flex:1; margin-top:0; padding:6px; font-size:0.88em;" onclick="changeHowToPage(-1)">◀ 前のページ</button>
+            <button type="button" id="howto-next-btn" style="flex:1; margin-top:0; padding:6px; font-size:0.88em; background:#0080ff;" onclick="changeHowToPage(1)">次のページ ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" style="margin-top:6px;" onclick="closeHowToPlay()" data-i18n="btn_back_title">BACK TO TITLE</button>
     </div>
   </div>
 
@@ -5614,6 +5666,370 @@ i18nObserver.observe(document.body, { childList: true, subtree: true, characterD
 
 // 起動時に標準言語（英語、または保存済み言語）を即座に適用
 setGameLanguage(currentLang);
+// ==========================================
+// モード別・複数ページ＆動画付き遊び方ガイド
+// ==========================================
+let howToCurrentCat = 'basic'; // 'basic' | 'online' | 'special'
+let howToCurrentPage = 0;
+let howToDemoAnimId = null;
+
+// ★ ここで自由に解説文を書き換えたり、{ title: '...', body: '...' } を増やしてページ追加できます！
+const HOWTO_DATA = {
+  basic: {
+    tabLabel: { en: '🎮 1. BASIC PLAY', ja: '🎮 1. プレイの基本', ko: '🎮 1. 기본 플레이', zh: '🎮 1. 基本玩法' },
+    pages: {
+      ja: [
+        {
+          video: 'basic_page1.mp4', // ← 1ページ目専用の動画ファイル名
+          title: '基本ルール（3〜10マスのデカミノ）',
+          body: '・このゲームは横18マスの広いフィールドで戦う落ち物パズルです。\n・3マス〜最大10マスまでの巨大なブロック（デカミノ）が出現します。\n・横1列（18マス）をすべて埋めるとラインが消去され、スコアと攻撃力が発生します。'
+        },
+        {
+          video: 'basic_page2.mp4', // ← 2ページ目専用の動画ファイル名
+          title: 'SPIN（回転入れ）とコンボのコツ',
+          body: '・ブロックが着地する直前に「回転」で狭い隙間にねじ込むと SPIN（スピン）判定になります！\n・SPINでラインを消すと、通常よりもスコア・お邪魔攻撃力・スペシャルゲージ上昇量がすべて2倍になります。\n・連続でラインを消し続けると COMBO が繋がり、さらに火力がアップします。'
+        },
+        {
+          video: 'basic_page3.mp4', // ← 3ページ目専用の動画ファイル名
+          title: '基本操作とゲームモード',
+          body: '・移動：矢印キー / 左スティック / 十字キー\n・ハードドロップ（即着地）：Space / ↑キー / 十字キー上\n・回転：Z・Xキー（A・Bボタン） / ホールド：C・Shift（L・R）\n・INFINITY（エンドレス）、MARATHON（300L）、ULTRA（制限時間）、MASTER（出現即着地20G）から選べます。'
+        }
+      ],
+      // （※en / ko / zh の各ページにも同じように video: 'basic_page1.mp4' 等を記載すると全言語で同じ動画が再生されます）
+
+      en: [
+        {
+          title: 'Basic Rules (3-10 Block Polyominoes)',
+          body: '• Play on a wide 18-column board with blocks ranging from 3 to 10 tiles!\n• Fill a complete 18-tile horizontal row to clear lines, earn points, and send garbage attacks.'
+        },
+        {
+          title: 'SPIN & Combo Mechanics',
+          body: '• Rotate a piece into a tight gap right before locking to trigger a SPIN!\n• SPIN clears grant 2x Score, 2x Garbage Attack, and 2x Special Gauge charge.'
+        },
+        {
+          title: 'Controls & Game Modes',
+          body: '• Move: Arrow Keys / Left Stick / D-Pad\n• Hard Drop: Space / Up / D-Pad Up | Rotate: Z / X (A / B) | Hold: C / Shift (L / R)\n• Modes: INFINITY, MARATHON (300L), ULTRA (Time Attack), and MASTER (Instant 20G).'
+        }
+      ],
+      ko: [
+        {
+          title: '기본 규칙 (3~10칸 대형 블록)',
+          body: '• 가로 18칸의 넓은 필드에서 3칸~최대 10칸 블록을 쌓는 퍼즐입니다.\n• 가로 18칸을 모두 채우면 라인이 제거됩니다.'
+        },
+        {
+          title: 'SPIN 회전 및 콤보 시스템',
+          body: '• 착지 직전 회전으로 좁은 틈에 끼워 넣으면 SPIN이 발동합니다!\n• SPIN 제거 시 점수, 공격력, 스페셜 게이지 충전량이 모두 2배가 됩니다.'
+        }
+      ],
+      zh: [
+        {
+          title: '基本规则（3~10格巨型方块）',
+          body: '• 在横向18格的宽幅场地中，会出现3格至10格的巨型方块！\n• 填满横向18格即可消除整行并获得分数。'
+        },
+        {
+          title: 'SPIN旋转与连击技巧',
+          body: '• 在方块落地前通过旋转卡入缝隙消除可触发 SPIN！\n• SPIN消除可获得双倍得分、双倍垃圾行攻击以及双倍技能能量。'
+        }
+      ]
+    }
+  },
+
+  online: {
+    videoFile: 'demo_online.mp4',
+    tabLabel: { en: '🌐 2. ONLINE PLAY', ja: '🌐 2. オンラインプレイ', ko: '🌐 2. 온라인 대전', zh: '🌐 2. 在线对战' },
+    pages: {
+      ja: [
+        {
+          title: 'オンラインプレイの流れ',
+          body: '・タイトル画面の「オンラインプレイ」から、2種類のルームを選べます。\n・【おすすめのルーム】：自分の操作・スペシャル（STEP 1）と希望ルール（STEP 2）を決めて自動マッチング！\n・【プライベートルーム】：4桁のルームIDを使って、ホストが決めたルールで友達と対戦できます。'
+        },
+        {
+          title: '「相手のルールを優先する」機能',
+          body: '・おすすめのルームのSTEP 2では、「自分はルールを決めず、相手のルールを優先する」にチェックを入れることができます。\n・こだわりがない時や、早くマッチングしたい時に便利です。'
+        },
+        {
+          title: 'レート変動（日替わり＆時間帯ボーナス）',
+          body: '・おすすめのルームで戦うと、初期レート2000から実力に応じてレートが上下します。\n・変動値は毎日変わる「日替わり倍率（土日は特に高め！）」と、時間帯（朝50% / 昼100% / 夜200%）の掛け算で決まります。'
+        }
+      ],
+      en: [
+        {
+          title: 'How Online Play Works',
+          body: '• Choose between Recommended Room (Auto-Match) and Private Room (4-digit ID).\n• In Recommended Room, set your personal controls/skill (Step 1) and preferred rules (Step 2) before matching!'
+        },
+        {
+          title: 'Prioritize Opponent Rules',
+          body: '• In Step 2, check "Prioritize Opponent Rules" if you want to skip rule setup and play under your opponent\'s rules.'
+        },
+        {
+          title: 'Rating System & Time Multipliers',
+          body: '• Starting Rating is 2000. Rating changes scale with Daily/Weekend multipliers and Time of Day (Morning 50% / Day 100% / Night 200%).'
+        }
+      ],
+      ko: [
+        {
+          title: '온라인 대전 진행 방법',
+          body: '• 추천 룸(자동 매칭)과 비공개 룸(4자리 ID) 중 선택할 수 있습니다.\n• STEP 1에서 내 조작/스페셜을, STEP 2에서 희망 룰을 설정하고 매칭을 시작하세요.'
+        },
+        {
+          title: '레이팅 및 시간대 배율',
+          body: '• 초기 레이팅 2000에서 시작하며, 요일 보너스(주말 상승)와 시간대(아침 50% / 낮 100% / 밤 200%)에 따라 증감폭이 변합니다.'
+        }
+      ],
+      zh: [
+        {
+          title: '在线对战流程',
+          body: '• 可选择“推荐房间（自动匹配）”或“私人房间（4位ID）”。\n• 在STEP 1设置个人操作与技能，在STEP 2设置期望规则后即可开始匹配。'
+        },
+        {
+          title: '排位分与时间段倍率',
+          body: '• 初始排位分2000，加减分受每日/周末加成以及时间段（早晨50% / 白天100% / 夜晚200%）影响。'
+        }
+      ]
+    }
+  },
+
+  special: {
+    videoFile: 'demo_special.mp4',
+    tabLabel: { en: '⚡ 3. SPECIAL & PROMO', ja: '⚡ 3. スペシャル＆昇格戦', ko: '⚡ 3. 스페셜 및 승급전', zh: '⚡ 3. 技能与晋级赛' },
+    pages: {
+      ja: [
+        {
+          video:'TIPS Video1.mp4',
+          title: 'スペシャルスキルの使い方',
+          body: '・ラインを消すと画面横のスペシャルゲージが溜まり、満タンになると設定キー（初期：V / Enter / Yボタン）で発動できます。\n・全10種類のスキルがあり、強力なものほど必要なライン数が多くなります（SPIN消しなら2倍溜まります！）。'
+        },
+        {
+          title: 'レート3000以降の「昇格戦」ルール',
+          body: '・レート3000、4000、5000…の1000刻みに到達すると「昇格戦」が発生します！\n・昇格戦では、おすすめのルームで【3連勝】しないと次のレート帯へ上がれません。\n・昇格戦中に1度でも負けると昇格失敗となり、問答無用でレートが -500 下がります！'
+        }
+      ],
+      en: [
+        {
+          title: 'Using Special Skills',
+          body: '• Clear lines to charge your Special Gauge, then press your Special key (V / Enter / Y) to unleash 1 of 10 unique skills!\n• Stronger skills require more lines (SPIN clears charge 2x faster).'
+        },
+        {
+          title: 'Promotion Matches (Rating 3000+)',
+          body: '• Reaching 3000, 4000, 5000... triggers a Promotion Match!\n• You must win 3 matches in a row in Recommended Room to advance. A single loss drops your rating by -500!'
+        }
+      ],
+      ko: [
+        {
+          title: '스페셜 스킬 사용법',
+          body: '• 라인을 제거해 게이지를 채운 뒤 스페셜 키(V / Enter / Y)로 10종의 스킬을 발동할 수 있습니다.'
+        },
+        {
+          title: '레이팅 3000 이상 승급전 규칙',
+          body: '• 3000, 4000 등 1000 단위마다 승급전이 발생하며, 3연승해야 돌파할 수 있습니다. 1패라도 하면 즉시 -500점 하락합니다!'
+        }
+      ],
+      zh: [
+        {
+          title: '特殊技能使用方法',
+          body: '• 消除行积攒能量条后，按技能键（V / Enter / Y）即可发动10种独特技能。'
+        },
+        {
+          title: '3000分以上晋级赛规则',
+          body: '• 每达到3000、4000等整千分时触发晋级赛，必须在推荐房间取得3连胜才能晋级，一旦战败将直接扣除500分！'
+        }
+      ]
+    }
+  }
+};
+function selectHowToCategory(cat) {
+  howToCurrentCat = cat;
+  howToCurrentPage = 0;
+  if (typeof SoundFX !== 'undefined') SoundFX.button();
+  renderHowToPlayLanguage();
+  loadHowToCategoryMedia();
+}
+
+function changeHowToPage(delta) {
+  const lang = (typeof currentLang !== 'undefined' && HOWTO_DATA[howToCurrentCat].pages[currentLang]) ? currentLang : 'ja';
+  const pages = HOWTO_DATA[howToCurrentCat].pages[lang] || HOWTO_DATA[howToCurrentCat].pages.ja;
+  const next = howToCurrentPage + delta;
+  if (next < 0 || next >= pages.length) return;
+  howToCurrentPage = next;
+  if (typeof SoundFX !== 'undefined') SoundFX.move(1);
+  renderHowToPlayLanguage();
+  loadHowToCategoryMedia(); // ★ ページをめくった瞬間にもそのページ専用の動画を読み込む
+}
+
+function renderHowToPlayLanguage() {
+  const lang = (typeof currentLang !== 'undefined') ? currentLang : 'en';
+
+  const titleBtn = document.querySelector('button[onclick="goToHowToPlay()"]');
+  if (titleBtn) {
+    const btnLabels = { en: '📖 HOW TO PLAY', ja: '📖 遊び方・ルール', ko: '📖 게임 방법', zh: '📖 玩法说明' };
+    titleBtn.innerText = btnLabels[lang] || btnLabels.en;
+  }
+
+  // タブの見た目と文字更新
+  ['basic', 'online', 'special'].forEach(cat => {
+    const tabBtn = document.getElementById(`howto-tab-${cat}`);
+    if (tabBtn) {
+      tabBtn.innerText = HOWTO_DATA[cat].tabLabel[lang] || HOWTO_DATA[cat].tabLabel.en;
+      if (cat === howToCurrentCat) {
+        tabBtn.classList.remove('secondary');
+        tabBtn.style.background = '#00a896';
+      } else {
+        tabBtn.classList.add('secondary');
+        tabBtn.style.background = '';
+      }
+    }
+  });
+
+  // 現在のカテゴリ・ページの解説文を表示
+  const catObj = HOWTO_DATA[howToCurrentCat] || HOWTO_DATA.basic;
+  const pages = catObj.pages[lang] || catObj.pages.ja;
+  if (howToCurrentPage >= pages.length) howToCurrentPage = 0;
+  const curPage = pages[howToCurrentPage];
+
+  const pTitle = document.getElementById('howto-page-title');
+  const pBody  = document.getElementById('howto-page-body');
+  const pInd   = document.getElementById('howto-page-indicator');
+  const prevBtn = document.getElementById('howto-prev-btn');
+  const nextBtn = document.getElementById('howto-next-btn');
+
+  if (pTitle) pTitle.innerText = curPage.title;
+  if (pBody)  pBody.innerText  = curPage.body;
+  if (pInd)   pInd.innerText   = `${howToCurrentPage + 1} / ${pages.length}`;
+  if (prevBtn) prevBtn.disabled = (howToCurrentPage <= 0);
+  if (nextBtn) nextBtn.disabled = (howToCurrentPage >= pages.length - 1);
+
+  const cap = document.getElementById('howto-video-caption');
+  if (cap) cap.innerText = `🎬 ${curPage.title}`;
+}
+
+function loadHowToCategoryMedia() {
+  const vid = document.getElementById('howto-video-player');
+  const cvs = document.getElementById('howto-demo-canvas');
+  const catObj = HOWTO_DATA[howToCurrentCat] || HOWTO_DATA.basic;
+  const lang = (typeof currentLang !== 'undefined' && catObj.pages[currentLang]) ? currentLang : 'ja';
+  const pages = catObj.pages[lang] || catObj.pages.ja;
+  const curPage = pages[howToCurrentPage] || pages[0];
+  if (!vid || !cvs) return;
+
+  // ページ固有の video が指定されていなければデモキャンバスを表示
+  if (!curPage || !curPage.video) {
+    vid.pause();
+    vid.style.display = 'none';
+    cvs.style.display = 'block';
+    startHowToDemoCanvas();
+    return;
+  }
+
+  vid.onerror = () => {
+    vid.style.display = 'none';
+    cvs.style.display = 'block';
+    startHowToDemoCanvas();
+  };
+  vid.onloadeddata = () => {
+    if (howToDemoAnimId) { cancelAnimationFrame(howToDemoAnimId); howToDemoAnimId = null; }
+    cvs.style.display = 'none';
+    vid.style.display = 'block';
+    vid.play().catch(() => {});
+  };
+  vid.src = curPage.video;
+  vid.load();
+}
+
+function goToHowToPlay() {
+  if (document.activeElement) document.activeElement.blur();
+  if (typeof SoundFX !== 'undefined') SoundFX.button();
+  howToCurrentCat = 'basic';
+  howToCurrentPage = 0;
+  renderHowToPlayLanguage();
+  showScreen('screen-howto');
+  loadHowToCategoryMedia();
+}
+
+function closeHowToPlay() {
+  if (howToDemoAnimId) {
+    cancelAnimationFrame(howToDemoAnimId);
+    howToDemoAnimId = null;
+  }
+  const vid = document.getElementById('howto-video-player');
+  if (vid) vid.pause();
+  backToTitle();
+}
+
+function startHowToDemoCanvas() {
+  if (howToDemoAnimId) cancelAnimationFrame(howToDemoAnimId);
+  const cvs = document.getElementById('howto-demo-canvas');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  let tick = 0;
+
+  const loop = () => {
+    if (!document.getElementById('screen-howto').classList.contains('active')) return;
+    tick++;
+    ctx.fillStyle = '#0f3460';
+    ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+    const bw = 15, bh = 15;
+    const ox = (cvs.width - 18 * bw) / 2;
+    const oy = 25;
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    for (let x = 0; x <= 18; x++) {
+      ctx.beginPath(); ctx.moveTo(ox + x * bw, oy); ctx.lineTo(ox + x * bw, oy + 12 * bh); ctx.stroke();
+    }
+    for (let y = 0; y <= 12; y++) {
+      ctx.beginPath(); ctx.moveTo(ox, oy + y * bh); ctx.lineTo(ox + 18 * bw, oy + y * bh); ctx.stroke();
+    }
+
+    const cycle = tick % 180;
+    if (howToCurrentCat === 'basic') {
+      for (let x = 0; x < 18; x++) {
+        if (x >= 8 && x < 18 && cycle > 95 && cycle < 130) continue;
+        if (x < 8) {
+          ctx.fillStyle = '#f0a000';
+          ctx.fillRect(ox + x * bw, oy + 11 * bh, bw - 1, bh - 1);
+        }
+      }
+      const dropY = Math.min(11, Math.floor((cycle / 90) * 11));
+      if (cycle <= 95) {
+        ctx.fillStyle = '#00f0f0';
+        for (let i = 0; i < 10; i++) ctx.fillRect(ox + (8 + i) * bw, oy + dropY * bh, bw - 1, bh - 1);
+      } else if (cycle < 135) {
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('10-BLOCK LINE CLEAR!', cvs.width / 2, 100);
+      }
+    } else if (howToCurrentCat === 'online') {
+      ctx.fillStyle = '#00f0f0';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🌐 ONLINE MATCHMAKING', cvs.width / 2, 75);
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('RATE 2000  ◀ VS ▶  RATE 2015', cvs.width / 2, 110);
+      ctx.fillStyle = '#4ecca3';
+      ctx.fillText('Morning 50% / Day 100% / Night 200%', cvs.width / 2, 145);
+    } else {
+      const blocks = new Array(2, 5, 9, 13, 16);
+      const t = Math.max(0, Math.min(1, (cycle - 40) / 50));
+      const ease = 1 - Math.pow(1 - t, 3);
+      blocks.forEach((bx, idx) => {
+        const curX = bx + (idx - bx) * ease;
+        ctx.fillStyle = '#ff69b4';
+        ctx.fillRect(ox + curX * bw, oy + 11 * bh, bw - 1, bh - 1);
+      });
+      if (cycle > 45 && cycle < 150) {
+        ctx.fillStyle = '#ff69b4';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🔥 3000+ PROMOTION (3 WINS)', cvs.width / 2, 95);
+      }
+    }
+
+    howToDemoAnimId = requestAnimationFrame(loop);
+  };
+  howToDemoAnimId = requestAnimationFrame(loop);
+}
+renderHowToPlayLanguage();
 
 showScreen('screen-title');
 </script>
