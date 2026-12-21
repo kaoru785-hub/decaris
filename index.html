@@ -523,8 +523,33 @@
 
   <!-- ① タイトル画面 -->
   <div id="screen-title" class="screen active">
-    <h1 class="title-logo">DECARIS</h1>
-    <div class="title-sub">トリリス(3) 〜 デカリス(10) 落ち物パズル</div>
+    <div style="position:absolute; top:16px; right:20px; display:flex; align-items:center; gap:6px; background:rgba(15,52,96,0.9); border:1px solid #4ecca3; border-radius:20px; padding:5px 12px; z-index:20;">
+      <span style="font-size:0.9em;">🌐</span>
+      <select id="lang-select" onchange="setGameLanguage(this.value)" style="background:transparent; color:#ffd166; border:none; font-weight:bold; font-size:0.9em; cursor:pointer; outline:none; padding:2px;">
+        <option value="en" style="background:#16213e;" selected>English</option>
+        <option value="ja" style="background:#16213e;">日本語</option>
+        <option value="ko" style="background:#16213e;">한국어</option>
+        <option value="zh" style="background:#16213e;">中文</option>
+      </select>
+    </div>
+
+    <div class="game-logo">DECARIS</div>
+    <div class="title-sub" data-i18n="title_sub">3-10 BLOCKS POLYOMINO ACTION PUZZLE</div>
+
+    <button class="big-start-btn" onclick="goToSettings()" data-i18n="btn_start">START (OFFLINE)</button>
+    <button class="big-start-btn" style="margin-top:12px; background:linear-gradient(90deg, #00a896, #028090); font-size:1.15em; padding:12px 38px;" onclick="goToOnlineLobby()" data-i18n="btn_online">🌐 ONLINE PLAY</button>
+
+    <div style="margin-top:6px; font-size:0.95em; color:#00f0f0; font-weight:bold;">
+      <span data-i18n="lbl_online_rate">ONLINE RATING</span>: <span id="title-online-rating" style="color:#ffd166; font-size:1.15em;">2000</span>
+    </div>
+
+    <div style="margin-top:10px; display:flex; align-items:center; justify-content:center; gap:8px;">
+      <span style="font-size:0.9em; color:#ccc; font-weight:bold;" data-i18n="lbl_player_name">PLAYER NAME:</span>
+      <input type="text" id="player-name-input" maxlength="12" placeholder="PLAYER" oninput="savePlayerName(this.value)" style="width:190px; padding:6px 10px; background:#0f3460; color:#ffd166; border:1px solid #4ecca3; border-radius:6px; font-weight:bold; text-align:center; font-size:0.95em;">
+    </div>
+
+    <button class="secondary" style="margin-top:14px; width:220px; padding:10px; font-size:1.0em; border-color:#ffd166; color:#ffd166;" onclick="goToRecords()" data-i18n="btn_records">🏆 TROPHIES & RECORDS</button>
+    <button class="secondary" style="margin-top:10px; width:180px; padding:8px; font-size:0.9em;" onclick="exitDesktopApp()" data-i18n="btn_exit">✕ EXIT GAME</button>
 
     <div class="highscore-board">
       <div class="hs-card">
@@ -547,8 +572,8 @@
         <div class="hs-mode" style="color: #ff69b4;">MASTER (20G / 300L)</div>
         <div class="hs-val" id="hs-master">0</div>
       </div>
-
     </div>
+  </div>
 
     <button class="big-start-btn" onclick="goToSettings()">スタート</button>
     <button class="big-start-btn" style="margin-top:12px; background:linear-gradient(90deg, #00a896, #028090); font-size:1.15em; padding:12px 38px;" onclick="goToOnlineLobby()">🌐 オンラインプレイ</button>
@@ -585,21 +610,20 @@
     </div>
   </div>
 
-    <!-- ①-C オンライン：ルーム選択画面 -->
+  <!-- ①-C オンライン：ルーム選択画面 -->
   <div id="screen-online-lobby" class="screen">
     <div class="panel" style="width: 680px; max-width: 95vw; text-align:center;">
-      <h2 style="font-size:1.3em; color:#00f0f0;">🌐 オンラインプレイ</h2>
+      <h2 style="font-size:1.3em; color:#00f0f0;" data-i18n="lobby_title">🌐 ONLINE MULTIPLAYER</h2>
       <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
         <div style="background:#0f3460; border:1px solid #ffd166; border-radius:20px; padding:4px 16px; font-weight:bold; color:#ffd166; font-size:0.92em;">
-          🏆 現在のレート：<span id="lobby-online-rating">2000</span>
+          🏆 <span data-i18n="lbl_rate_short">RATE</span>: <span id="lobby-online-rating">2000</span>
         </div>
         <div style="background:#0f3460; border:1px solid #4ecca3; border-radius:20px; padding:4px 16px; font-weight:bold; color:#4ecca3; font-size:0.92em;">
-          👥 オンライン人数：<span id="lobby-online-count">-</span> / <span id="lobby-max-count">100</span> 人
+          👥 <span data-i18n="lbl_online_users">ONLINE</span>: <span id="lobby-online-count">-</span> / <span id="lobby-max-count">100</span>
         </div>
       </div>
-
       <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:center; gap:8px;">
-        <span style="font-size:0.88em; color:#ccc;">プレイヤー名：</span>
+        <span style="font-size:0.88em; color:#ccc;" data-i18n="lbl_player_name">PLAYER NAME:</span>
         <input type="text" id="lobby-player-name-input" maxlength="12" placeholder="PLAYER" oninput="savePlayerName(this.value)" style="width:170px; padding:5px 8px; background:#1a1a2e; color:#ffd166; border:1px solid #4ecca3; border-radius:5px; font-weight:bold; text-align:center;">
       </div>
 
@@ -5216,6 +5240,196 @@ const NetPlayManager = {
     if (this.ws) { try { this.ws.close(); } catch (e) {} this.ws = null; }
   }
 };
+
+// ==========================================
+// 多言語対応システム（標準: English / 日本語 / 한국어 / 中文）
+// ==========================================
+let currentLang = 'en'; // 標準言語を英語に設定
+try {
+  const savedLang = localStorage.getItem('decaris_lang');
+  if (savedLang && ['en', 'ja', 'ko', 'zh'].includes(savedLang)) {
+    currentLang = savedLang;
+  }
+} catch (e) {}
+
+const I18N_DICT = {
+  en: {
+    title_sub: '3-10 BLOCKS POLYOMINO ACTION PUZZLE',
+    btn_start: 'START (OFFLINE)',
+    btn_online: '🌐 ONLINE PLAY',
+    lbl_online_rate: 'ONLINE RATING',
+    lbl_player_name: 'PLAYER NAME:',
+    btn_records: '🏆 TROPHIES & RECORDS',
+    btn_exit: '✕ EXIT GAME',
+    lobby_title: '🌐 ONLINE MULTIPLAYER',
+    lbl_rate_short: 'RATE',
+    lbl_online_users: 'ONLINE',
+    rec_room_title: '🌐 RECOMMENDED ROOM',
+    rec_room_desc: 'Auto-match with players near your rating! Choose your own rules or prioritize opponent rules.',
+    rec_room_btn: 'ENTER RECOMMENDED ROOM',
+    priv_room_title: '🔒 PRIVATE ROOM',
+    priv_room_desc: 'Play with friends using the host\'s rules! Create a room or join with a 4-digit ID.',
+    priv_create_btn: 'CREATE ROOM (HOST)',
+    priv_join_btn: 'JOIN BY ID',
+    btn_back_title: 'BACK TO TITLE',
+    step1_title: 'STEP 1: YOUR SETTINGS (CONTROLS & SPECIAL)',
+    step1_next: 'NEXT (RULE SETTINGS)',
+    step1_join: '🔍 READY & JOIN ROOM',
+    step2_title: 'STEP 2: MATCH RULE SETTINGS',
+    prefer_opp_lbl: '🤝 Let opponent decide the rules (Prioritize Opponent)',
+    btn_start_match: '🔍 FIND MATCH',
+    btn_create_wait: '🔒 CREATE ROOM & WAIT',
+    pause_title: 'PAUSED',
+    btn_resume: 'RESUME GAME',
+    btn_back_settings: 'BACK TO SETTINGS',
+    btn_retry: 'RETRY'
+  },
+  ja: {
+    title_sub: '3〜10マス ポリオミノ落ち物パズル',
+    btn_start: 'スタート（オフライン）',
+    btn_online: '🌐 オンラインプレイ',
+    lbl_online_rate: '現在のオンラインレート',
+    lbl_player_name: 'プレイヤー名：',
+    btn_records: '🏆 実績・プレイ戦績',
+    btn_exit: '✕ ゲームを閉じる',
+    lobby_title: '🌐 オンラインプレイ',
+    lbl_rate_short: 'レート',
+    lbl_online_users: 'オンライン人数',
+    rec_room_title: '🌐 おすすめのルーム',
+    rec_room_desc: 'レートが近い相手と自動マッチング！自分の希望ルールか相手優先を選べます。',
+    rec_room_btn: 'おすすめのルームへ進む',
+    priv_room_title: '🔒 プライベートルーム',
+    priv_room_desc: 'ホストが決めたルールで友達と対戦！部屋を作るか4桁IDで参加します。',
+    priv_create_btn: '部屋を作る（ホスト）',
+    priv_join_btn: 'IDで参加する',
+    btn_back_title: 'タイトルへ戻る',
+    step1_title: 'STEP 1：自分の設定（操作・スペシャル）',
+    step1_next: '次へ（対戦ルール設定）',
+    step1_join: '🔍 設定完了・ルームへ合流する',
+    step2_title: 'STEP 2：希望する対戦ルールの設定',
+    prefer_opp_lbl: '🤝 自分はルールを決めず、相手のルールを優先する',
+    btn_start_match: '🔍 合流開始（対戦相手を探す）',
+    btn_create_wait: '🔒 ルームを作成して待機する',
+    pause_title: 'ポーズ中',
+    btn_resume: '再開（ゲームに戻る）',
+    btn_back_settings: '設定へ戻る',
+    btn_retry: 'リトライ'
+  },
+  ko: {
+    title_sub: '3~10칸 폴리오미노 액션 퍼즐',
+    btn_start: '게임 시작 (오프라인)',
+    btn_online: '🌐 온라인 대전',
+    lbl_online_rate: '온라인 레이팅',
+    lbl_player_name: '플레이어 이름:',
+    btn_records: '🏆 업적 및 전적',
+    btn_exit: '✕ 게임 종료',
+    lobby_title: '🌐 온라인 멀티플레이',
+    lbl_rate_short: '레이팅',
+    lbl_online_users: '접속자 수',
+    rec_room_title: '🌐 추천 룸 (자동 매칭)',
+    rec_room_desc: '비슷한 레이팅의 상대와 자동 매칭! 원하는 룰을 선택하거나 상대 룰을 우선할 수 있습니다.',
+    rec_room_btn: '추천 룸으로 이동',
+    priv_room_title: '🔒 비공개 룸 (친구 대전)',
+    priv_room_desc: '방장이 정한 룰로 친구와 대전! 방을 만들거나 4자리 ID로 참가하세요.',
+    priv_create_btn: '방 만들기 (호스트)',
+    priv_join_btn: 'ID로 참가하기',
+    btn_back_title: '타이틀로 돌아가기',
+    step1_title: 'STEP 1: 내 설정 (조작 및 스페셜)',
+    step1_next: '다음 (대전 룰 설정)',
+    step1_join: '🔍 설정 완료 및 참가하기',
+    step2_title: 'STEP 2: 희망 대전 룰 설정',
+    prefer_opp_lbl: '🤝 룰을 정하지 않고 상대방의 룰을 우선함',
+    btn_start_match: '🔍 매칭 시작 (상대 찾기)',
+    btn_create_wait: '🔒 방 생성 후 대기하기',
+    pause_title: '일시정지',
+    btn_resume: '게임 재개',
+    btn_back_settings: '설정으로 돌아가기',
+    btn_retry: '다시하기'
+  },
+  zh: {
+    title_sub: '3~10格 多连方块消除动作益智游戏',
+    btn_start: '开始游戏（单机模式）',
+    btn_online: '🌐 在线对战',
+    lbl_online_rate: '当前排位分',
+    lbl_player_name: '玩家名称：',
+    btn_records: '🏆 成就与战绩',
+    btn_exit: '✕ 退出游戏',
+    lobby_title: '🌐 在线多人对战',
+    lbl_rate_short: '排位分',
+    lbl_online_users: '在线人数',
+    rec_room_title: '🌐 推荐房间（自动匹配）',
+    rec_room_desc: '自动匹配分数相近的对手！可自选规则或优先使用对手的规则。',
+    rec_room_btn: '进入推荐房间',
+    priv_room_title: '🔒 私人房间（好友对战）',
+    priv_room_desc: '使用房主设定的规则与好友对战！创建房间或输入4位房间号加入。',
+    priv_create_btn: '创建房间（房主）',
+    priv_join_btn: '输入ID加入',
+    btn_back_title: '返回主界面',
+    step1_title: 'STEP 1：个人设置（操作与特殊技能）',
+    step1_next: '下一步（设置对战规则）',
+    step1_join: '🔍 完成设置并加入房间',
+    step2_title: 'STEP 2：设置期望的对战规则',
+    prefer_opp_lbl: '🤝 不指定规则，优先采用对手的规则',
+    btn_start_match: '🔍 开始匹配（寻找对手）',
+    btn_create_wait: '🔒 创建房间并等待',
+    pause_title: '游戏暂停',
+    btn_resume: '继续游戏',
+    btn_back_settings: '返回设置',
+    btn_retry: '再来一局'
+  }
+};
+
+function t(key) {
+  const dict = I18N_DICT[currentLang] || I18N_DICT.en;
+  return dict[key] || I18N_DICT.en[key] || key;
+}
+
+function setGameLanguage(lang) {
+  if (!I18N_DICT[lang]) lang = 'en';
+  currentLang = lang;
+  try { localStorage.setItem('decaris_lang', lang); } catch (e) {}
+
+  const sel = document.getElementById('lang-select');
+  if (sel && sel.value !== lang) sel.value = lang;
+
+  // data-i18n 属性を持つ全要素を一括翻訳
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (key && I18N_DICT[lang][key]) {
+      el.innerText = I18N_DICT[lang][key];
+    }
+  });
+
+  // オンラインロビー・ポーズ・リザルト等のテキストも同期
+  const mapList = [
+    ['#screen-online-lobby h3:first-of-type', 'rec_room_title'],
+    ['#screen-online-lobby button[onclick*="recommend"]', 'rec_room_btn'],
+    ['#screen-online-lobby button[onclick*="private_host"]', 'priv_create_btn'],
+    ['#screen-online-lobby button[onclick*="private_join"]', 'priv_join_btn'],
+    ['#screen-online-lobby > .panel > button.secondary', 'btn_back_title'],
+    ['#screen-online-personal h2', 'step1_title'],
+    ['#screen-online-rules h2', 'step2_title'],
+    ['#pause-overlay .gameover-title', 'pause_title'],
+    ['#pause-overlay button[onclick="resumeGame()"]', 'btn_resume'],
+    ['#pause-overlay button[onclick="returnToSettings()"]', 'btn_back_settings'],
+    ['#gameover-retry-btn', 'btn_retry']
+  ];
+  mapList.forEach(([selector, key]) => {
+    const el = document.querySelector(selector);
+    if (el) el.innerText = t(key);
+  });
+
+  const prefLbl = document.querySelector('#online-prefer-opp-box label');
+  if (prefLbl) {
+    const chk = prefLbl.querySelector('input');
+    prefLbl.innerHTML = '';
+    if (chk) prefLbl.appendChild(chk);
+    prefLbl.appendChild(document.createTextNode(' ' + t('prefer_opp_lbl')));
+  }
+}
+
+// 起動時に標準言語（英語）または保存済み言語を即適用
+setGameLanguage(currentLang);
 
 showScreen('screen-title');
 </script>
