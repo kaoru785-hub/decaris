@@ -33,14 +33,38 @@ const server = http.createServer((req, res) => {
     '.webm': 'video/webm'
   };
 
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('404 Not Found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
-    res.end(content);
+
+    const contentType = mimeTypes[ext] || 'application/octet-stream';
+    const range = req.headers.range;
+
+    // ブラウザからのシーク・ループ再読み込み（Rangeヘッダー）に対応
+    if (range) {
+      const parts = range.replace(/bytes=/, '').split('-');
+      const start = parseInt(parts[0], 10);
+      const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+      const chunkSize = (end - start) + 1;
+
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': chunkSize,
+        'Content-Type': contentType
+      });
+      fs.createReadStream(filePath, { start, end }).pipe(res);
+    } else {
+      res.writeHead(200, {
+        'Content-Length': stat.size,
+        'Accept-Ranges': 'bytes',
+        'Content-Type': contentType
+      });
+      fs.createReadStream(filePath).pipe(res);
+    }
   });
 });
 

@@ -1694,6 +1694,7 @@ function startBgm(mode) {
   currentBgmType = track.synthType || mode;
   bgmStep = 0;
   tickBgm();
+
 }
 
 function playAudioFileLoop(src, fallbackSynthMode) {
@@ -1702,6 +1703,12 @@ function playAudioFileLoop(src, fallbackSynthMode) {
   customBgmAudio.volume = bgmMasterVolume;
   const fallback = function() { customBgmAudio = null; currentBgmType = fallbackSynthMode; bgmStep = 0; tickBgm(); };
   customBgmAudio.onerror = fallback;
+  customBgmAudio.onended = function() {
+    if (customBgmAudio && isBgmEnabled && !gameOver && !isPaused) {
+      customBgmAudio.currentTime = 0;
+      customBgmAudio.play().catch(fallback);
+    }
+  };
   customBgmAudio.play().catch(fallback);
 }
 
