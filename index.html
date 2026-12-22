@@ -2511,6 +2511,10 @@ function savePlayerName(val) {
 })();
 
 function updateGamepadStatusUI() {
+  // ★ オンライン通信対戦中は、相手の名前（p2-tag）をCOM(AI)で上書きしない
+  if ((typeof isOnlineSession !== 'undefined' && isOnlineSession) || (typeof NetPlayManager !== 'undefined' && NetPlayManager.isConnected)) {
+    return;
+  }
   const dev = resolvePlayerDevices();
   const badge = document.getElementById('gamepad-status-badge');
   const p1Tag = document.getElementById('p1-tag');
